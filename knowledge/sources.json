@@ -67,9 +67,9 @@
  },
  "iorb": {
   "url": "https://www.federalreserve.gov/monetarypolicy/reserve-balances.htm",
-  "sha": "dcd33c3f290cdbc7",
-  "chars": 3158,
-  "fetched": "2026-11-05"
+  "sha": "1fe437d5c497899e",
+  "chars": 3402,
+  "fetched": "2026-12-04"
  },
  "on-rrp": {
   "url": "https://www.federalreserve.gov/monetarypolicy/overnight-reverse-repurchase-agreements.htm",

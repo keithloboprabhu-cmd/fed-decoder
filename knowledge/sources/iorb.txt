@@ -1,13 +1,17 @@
 https://www.federalreserve.gov/monetarypolicy/reserve-balances.htm
 
 Interest on Reserve Balances
-During the week of November 9, the “Build Your Package” feature in the Data Download Program (DDP) will be removed in preparation for the
-eventual retirement of the DDP
+As announced on July 16, the Build Your Package function in the Data Download Program has been retired.
+On
+March 31, 2027
+, the preformatted data package feature in the Data Download Program (DDP) will be retired in preparation for the
+July 1, 2027, DDP page removal
 . Users can access data and expanded download options through the Federal Reserve Bank of St. Louis's
 Federal Reserve Economic Data (FRED)
 . Learn more about the
 DDP and FRED partnership
 .
+The XML format is still available on Board statistical release pages for users who wish to manually download Board data from the Board’s website.
 The Federal Reserve Banks pay interest on reserve balances. The Board of Governors has prescribed rules governing the payment of interest by Federal Reserve Banks in Regulation D (Reserve Requirements of Depository Institutions, 12 CFR Part 204).
 The
 Financial Services Regulatory Relief Act of 2006
