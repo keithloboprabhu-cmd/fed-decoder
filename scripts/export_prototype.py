@@ -23,6 +23,14 @@ FAMOUS = ["transitory", "extended period", "considerable period", "patient", "me
           "considerable time", "ongoing increases", "gradual increases", "data dependent", "soft landing", "maximum employment"]
 
 
+def _next_meeting(after: str) -> dict | None:
+    try:
+        cal = json.loads((ROOT / "data" / "calendar.json").read_text())["meetings"]
+        return next(({"d": m["date"], "sep": bool(m.get("sep"))} for m in cal if m["date"] > after), None)
+    except Exception:
+        return None
+
+
 def main() -> None:
     gt = store.ground_truth().sort_values("meeting_date")
     meetings = []
@@ -50,6 +58,7 @@ def main() -> None:
     rec = receipts.forecast_record()
     data = {
         "generated": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d"),
+        "next_meeting": _next_meeting(str(gt["meeting_date"].max().date())),
         "meetings": meetings,
         "phrases": {"famous": famous, "notable": [{k: n[k] for k in ("phrase", "first", "last", "n_meetings", "still_in_use") if k in n} for n in notable]},
         "dots": {"vintages": receipts.dot_vintages(), "errors_all": receipts.dot_errors("all"), "errors_december": receipts.dot_errors("december")},
