@@ -7,34 +7,37 @@
 <style>
 :root{
   --paper:#EDF2EA; --sheet:#F8FAF5; --ink:#14261C; --ink-2:#435749; --ink-3:#5C6F62;
-  --rule:#C9D6C8; --rule-strong:#9DB09E;
+  --rule:#C9D6C8; --rule-strong:#9DB09E; --control-border:#778C78; --struck:#56675B;
   --accent:#1F5A3A; --accent-hover:#16442B; --on-accent:#F8FAF5; --accent-soft:#D8E6D9;
   --marker:#F5E46E; --marker-ink:#14261C;
-  --hike:#A63F2A; --cut:#1E4F8F; --hold:#6E8575;
-  --band:rgba(20,38,28,.09); --range-band:rgba(110,133,117,.17);
-  --logo-chip:transparent; --focus:#1F5A3A;
+  --band-mark:rgba(245,228,110,.42); --band-cap:#CDAA12;
+  --hike:#A63F2A; --cut:#1E4F8F; --hold:#5F7666;
+  --band:rgba(20,38,28,.09); --band-cap-neutral:#7E937F;
+  --logo-filter:none; --focus:#1F5A3A;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --paper:#0C1510; --sheet:#13201A; --ink:#E3ECE1; --ink-2:#AEBFB0; --ink-3:#90A394;
-    --rule:#26382D; --rule-strong:#3F5647;
-    --accent:#8BD0A4; --accent-hover:#ABE2BF; --on-accent:#0C1510; --accent-soft:#1B3426;
+    --paper:#0F1813; --sheet:#16231C; --ink:#E3ECE1; --ink-2:#AEBFB0; --ink-3:#90A394;
+    --rule:#28392E; --rule-strong:#3F5647; --control-border:#62796A; --struck:#9EAEA0;
+    --accent:#8BD0A4; --accent-hover:#ABE2BF; --on-accent:#0F1813; --accent-soft:#1D3528;
     --marker:#5C5118; --marker-ink:#FFF5C8;
-    --hike:#EE8C73; --cut:#8DB3EE; --hold:#829A8A;
-    --band:rgba(227,236,225,.1); --range-band:rgba(130,154,138,.2);
-    --logo-chip:#E3ECE1; --focus:#8BD0A4;
+    --band-mark:rgba(245,228,110,.16); --band-cap:#D6BE4A;
+    --hike:#EE8C73; --cut:#8DB3EE; --hold:#8AA292;
+    --band:rgba(227,236,225,.1); --band-cap-neutral:#748B7B;
+    --logo-filter:brightness(0) invert(.88); --focus:#8BD0A4;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --paper:#0C1510; --sheet:#13201A; --ink:#E3ECE1; --ink-2:#AEBFB0; --ink-3:#90A394;
-  --rule:#26382D; --rule-strong:#3F5647;
-  --accent:#8BD0A4; --accent-hover:#ABE2BF; --on-accent:#0C1510; --accent-soft:#1B3426;
+  --paper:#0F1813; --sheet:#16231C; --ink:#E3ECE1; --ink-2:#AEBFB0; --ink-3:#90A394;
+  --rule:#28392E; --rule-strong:#3F5647; --control-border:#62796A; --struck:#9EAEA0;
+  --accent:#8BD0A4; --accent-hover:#ABE2BF; --on-accent:#0F1813; --accent-soft:#1D3528;
   --marker:#5C5118; --marker-ink:#FFF5C8;
-  --hike:#EE8C73; --cut:#8DB3EE; --hold:#829A8A;
-  --band:rgba(227,236,225,.1); --range-band:rgba(130,154,138,.2);
-  --logo-chip:#E3ECE1; --focus:#8BD0A4;
+  --band-mark:rgba(245,228,110,.16); --band-cap:#D6BE4A;
+  --hike:#EE8C73; --cut:#8DB3EE; --hold:#8AA292;
+  --band:rgba(227,236,225,.1); --band-cap-neutral:#748B7B;
+  --logo-filter:brightness(0) invert(.88); --focus:#8BD0A4;
   color-scheme:dark;
 }
 
@@ -61,8 +64,8 @@ button{font:inherit;color:inherit}
 
 /* Top bar */
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px;border-bottom:1px solid var(--rule)}
-.brand{display:inline-flex;align-items:center;background:var(--logo-chip);padding:5px 8px;margin-left:-8px;border-radius:4px;line-height:0}
-.brand img{height:28px;width:auto;display:block}
+.brand{display:inline-flex;align-items:center;padding:5px 0;border-radius:4px;line-height:0}
+.brand img{height:28px;width:auto;display:block;filter:var(--logo-filter)}
 .top nav{display:flex;gap:4px 20px;flex-wrap:wrap;justify-content:flex-end}
 .top nav a{color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;padding:4px 0;border-bottom:2px solid transparent}
 @media (max-width:440px){.brand img{height:24px}.top nav{gap:4px 14px}.top nav a{font-size:14px}}
@@ -72,12 +75,12 @@ button{font:inherit;color:inherit}
 .display{font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;font-optical-sizing:auto}
 h1.ask,.ask{
   font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;font-optical-sizing:auto;
-  font-weight:800;font-size:clamp(2.05rem, .55rem + 6vw, 5.4rem);line-height:1.02;letter-spacing:-.035em;
-  margin:0;max-width:15ch;
+  font-weight:800;font-size:clamp(2.7rem, .55rem + 6vw, 5.4rem);line-height:1.02;letter-spacing:-.035em;
+  margin:0;max-width:15ch;text-wrap:balance;
 }
 .ask .qwrap{display:inline-block;white-space:nowrap;max-width:100%}
 .ask input{
-  font:inherit;letter-spacing:inherit;color:var(--accent);background:transparent;
+  font:inherit;font-size:calc(1em * var(--qscale, 1));letter-spacing:inherit;color:var(--accent);background:transparent;
   border:0;border-bottom:.075em solid var(--accent);border-radius:0;padding:0 .02em;margin:0;
   max-width:calc(100% - .45em);min-width:2ch;caret-color:var(--accent);
   line-height:1.02;vertical-align:baseline;
@@ -85,23 +88,34 @@ h1.ask,.ask{
 .ask input::placeholder{color:var(--ink-3);opacity:1}
 .ask input:focus{outline:none;background:var(--accent-soft);border-bottom-color:var(--ink)}
 .ask input:focus-visible{outline:none}
-.measure{position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0}
-.kicker{color:var(--ink-2);margin:56px 0 18px;font-size:16px;max-width:52ch}
-.try{margin:26px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;font-size:15px;color:var(--ink-2)}
+.measure{position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0;max-width:none;margin:0}
+h1.ask{margin-top:44px}
+@media (max-width:640px){h1.ask{margin-top:28px}}
+
+.try{margin:20px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;font-size:15px;color:var(--ink-2)}
+@media (max-width:640px){.try{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;margin-top:16px;padding-bottom:2px;-webkit-mask-image:linear-gradient(to right,black calc(100% - 44px),transparent);mask-image:linear-gradient(to right,black calc(100% - 44px),transparent)}.try::-webkit-scrollbar{display:none}.try > *{flex:none}}
 .try span{margin-right:-4px}
 .chip{background:none;border:0;padding:2px 0;color:var(--accent);cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule-strong);text-underline-offset:4px;text-decoration-thickness:1px}
 .chip:hover{text-decoration-color:var(--accent)}
 .chip[aria-pressed="true"]{color:var(--ink);font-weight:650;text-decoration:none}
-.answer{font-size:clamp(1.2rem, 1rem + .9vw, 1.6rem);line-height:1.38;font-weight:500;max-width:44ch;margin:40px 0 0}
+.answer{font-size:clamp(1.2rem, 1rem + .9vw, 1.6rem);line-height:1.38;font-weight:500;max-width:54ch;margin:24px 0 0;text-wrap:balance}
 .answer b{font-weight:700}
 
 /* Chart frames */
-.chart-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin:44px 0 10px}
-.seg{display:inline-flex;border:1px solid var(--rule-strong);border-radius:5px;overflow:hidden;background:var(--sheet)}
-.seg button{background:none;border:0;padding:7px 14px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink);border-left:1px solid var(--rule-strong)}
+.chart-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;margin:20px 0 6px}
+@media (min-width:900px){.chart-head{flex-wrap:nowrap}.chart-head .seg{flex:none}}
+.seg{display:inline-flex;border:1px solid var(--control-border);border-radius:5px;overflow:hidden;background:var(--sheet)}
+.seg button{background:none;border:0;padding:7px 14px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink);border-left:1px solid var(--control-border)}
 .seg button:first-child{border-left:0}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 .seg button:focus-visible{outline-offset:-3px}
+.seg label{position:relative;cursor:pointer;border-left:1px solid var(--control-border)}
+.seg label:first-child{border-left:0}
+.seg label input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg label span{display:block;padding:7px 14px;font-size:14px;font-weight:500;color:var(--ink)}
+.seg label input:checked + span{background:var(--accent);color:var(--on-accent)}
+.seg label input:focus-visible + span{outline:3px solid var(--focus);outline-offset:-3px}
+@media (max-width:480px){.seg.radios{display:grid;grid-template-columns:1fr 1fr}.seg.radios label:nth-child(3){border-left:0}.seg.radios label:nth-child(n+3){border-top:1px solid var(--control-border)}.seg.radios label span{text-align:center}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink-2);margin:0;padding:0;list-style:none}
 .legend li{display:inline-flex;align-items:center;gap:7px}
 .sw{display:inline-block;width:14px;height:14px;flex:none}
@@ -109,22 +123,25 @@ h1.ask,.ask{
 .sw-hold{background:var(--hold)}
 .sw-hike,.sw-cut{width:3px;height:14px}
 .sw-hike{background:var(--hike)} .sw-cut{background:var(--cut)}
-.sw-band{background:var(--band);border:1px solid var(--rule-strong)}
+.sw-band{background:var(--band-mark);border-top:5px solid var(--band-cap);height:14px}
+.sw-band.inv{background:var(--band);border-top-color:var(--band-cap-neutral)}
 .sw-dash{height:0;width:18px;border-top:2px dashed var(--accent)}
-.sw-faint{height:0;width:18px;border-top:1.5px dashed var(--rule-strong)}
+.sw-faint{height:0;width:18px;border-top:1px solid var(--ink-2);opacity:.5}
 .sw-act{height:3px;width:18px;background:var(--ink)}
 .chartbox{position:relative;margin-top:8px;touch-action:pan-y}
 .chartbox:focus-visible{outline:3px solid var(--focus);outline-offset:6px}
 .chartbox svg{display:block;width:100%;overflow:visible}
-.ax{fill:var(--ink-3);font-size:12.5px;font-family:"Public Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ax{fill:var(--ink-3);font-size:13px;font-family:"Public Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .grid{stroke:var(--rule);stroke-width:1}
 .base{stroke:var(--rule-strong);stroke-width:1}
 .l-hold{stroke:var(--hold);stroke-width:2.25;fill:none}
 .l-hike{stroke:var(--hike);stroke-width:3;fill:none}
 .l-cut{stroke:var(--cut);stroke-width:3;fill:none}
-.f-range{fill:var(--range-band)}
-.pband{fill:var(--band)}
-.pcap{fill:var(--ink-2)}
+
+.pband{fill:var(--band-mark)}
+.pband.inv{fill:var(--band)}
+.pcap{fill:var(--band-cap)}
+.pcap.inv{fill:var(--band-cap-neutral)}
 .pband.grow,.pcap.grow{transform-box:fill-box;transform-origin:left center;animation:grow .25s ease-out both}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion: reduce){.pband.grow,.pcap.grow{animation:none}}
@@ -134,12 +151,13 @@ h1.ask,.ask{
 .readout{position:absolute;top:0;pointer-events:none;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:4px;padding:6px 10px;font-size:13.5px;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}
 .readout b{display:block;font-weight:650}
 .up{color:var(--hike)} .down{color:var(--cut)} .flat{color:var(--ink-2)}
-.chart-note{font-size:14px;color:var(--ink-2);margin:12px 0 0}
+.chart-note{font-size:14px;color:var(--ink-2);margin:10px 0 0;min-height:1.55em}
+.chart-note a{font-weight:600;text-underline-offset:3px}
 
 /* Quotes */
 .words{margin-top:56px;display:grid;gap:28px 48px;grid-template-columns:1fr}
 @media (min-width:860px){.words{grid-template-columns:1fr 1fr}}
-.words h3{grid-column:1/-1;margin:0}
+.words .qlabel{grid-column:1/-1;margin:0;font-size:15px;font-weight:650;color:var(--ink-2)}
 .quote{margin:0}
 .quote figcaption{font-size:14px;color:var(--ink-2);margin-bottom:8px}
 .quote figcaption b{color:var(--ink);font-weight:650}
@@ -150,26 +168,26 @@ mark{background:var(--marker);color:var(--marker-ink);padding:.04em .14em;margin
 section{padding-block:72px 8px}
 section + section{border-top:1px solid var(--rule);margin-top:80px}
 #words{padding-top:0}
-h2{font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;font-optical-sizing:auto;font-weight:750;font-size:clamp(1.85rem, 1rem + 2.7vw, 3rem);line-height:1.04;letter-spacing:-.025em;margin:0;max-width:22ch}
+h2{font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;font-optical-sizing:auto;font-weight:750;font-size:clamp(1.85rem, 1rem + 2.7vw, 3rem);line-height:1.04;letter-spacing:-.025em;margin:0;max-width:22ch;text-wrap:balance}
 h3{font-size:18px;font-weight:650;line-height:1.3;margin:0 0 12px;letter-spacing:-.005em}
-.lede{color:var(--ink-2);max-width:60ch;margin:16px 0 0}
+.lede{color:var(--ink-2);max-width:60ch;margin:16px 0 0;text-wrap:pretty}
 @media (max-width:640px){section{padding-block:52px 4px} section + section{margin-top:56px} .page{font-size:16px}}
 
 /* Section 2 */
 .picker{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:32px}
 @media (max-width:640px){.picker{display:grid;grid-template-columns:1fr 1fr}.picker .select{grid-column:1/-1;grid-row:1;width:100%}}
-.btn{background:var(--sheet);border:1px solid var(--rule-strong);border-radius:5px;padding:8px 14px;font-size:15px;font-weight:500;cursor:pointer;color:var(--ink)}
+.btn{background:var(--sheet);border:1px solid var(--control-border);border-radius:5px;padding:8px 14px;font-size:15px;font-weight:500;cursor:pointer;color:var(--ink)}
 .btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
 .btn:disabled{opacity:.45;cursor:default}
-.select{appearance:none;-webkit-appearance:none;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:5px;padding:8px 36px 8px 12px;font:inherit;font-size:15px;color:var(--ink);min-width:0;max-width:100%;cursor:pointer;
+.select{appearance:none;-webkit-appearance:none;background:var(--sheet);border:1px solid var(--control-border);border-radius:5px;padding:8px 36px 8px 12px;font:inherit;font-size:15px;color:var(--ink);min-width:0;max-width:100%;cursor:pointer;
   background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 50%),linear-gradient(135deg,var(--ink-2) 50%,transparent 50%);
   background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px;background-repeat:no-repeat}
 .visually-hidden{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.verdict{font-size:clamp(1.25rem, 1rem + 1vw, 1.7rem);font-weight:600;line-height:1.3;margin:28px 0 0;max-width:40ch;letter-spacing:-.01em}
+.verdict{font-size:clamp(1.25rem, 1rem + 1vw, 1.7rem);font-weight:600;line-height:1.3;margin:28px 0 0;max-width:40ch;letter-spacing:-.01em;text-wrap:balance}
 .stmt-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:40px 56px;margin-top:32px}
 @media (min-width:960px){.stmt-grid{grid-template-columns:minmax(0,1fr) 280px}}
 .sents{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
-.sent{display:grid;grid-template-columns:10.5rem minmax(0,1fr);gap:6px 28px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.sent{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:6px 28px;padding:16px 0;border-bottom:1px solid var(--rule)}
 .age{font-size:13.5px;color:var(--ink-2);line-height:1.35;padding-top:4px}
 .age b{display:block;color:var(--ink);font-weight:650}
 .age .is-new{color:var(--accent)}
@@ -177,43 +195,59 @@ h3{font-size:18px;font-weight:650;line-height:1.3;margin:0 0 12px;letter-spacing
 .tick i{position:absolute;left:0;top:-1px;height:4px;background:var(--ink-2);border-radius:1px}
 .sent .fed{font-size:clamp(1.03rem, .98rem + .25vw, 1.15rem);line-height:1.58;margin:0}
 @media (max-width:640px){.sent{grid-template-columns:1fr;gap:6px}.age{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.age b{display:inline}.tick{margin-top:0;align-self:center}}
-del{text-decoration:line-through;text-decoration-thickness:1px;color:var(--ink-2);opacity:.75}
+del{text-decoration:line-through;text-decoration-thickness:1px;color:var(--struck)}
 ins{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
 details.house{margin-top:20px;border-top:1px solid var(--rule)}
-details.house summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:15px;color:var(--ink);list-style-position:inside}
+details.house summary{cursor:pointer;padding:14px 0 14px 30px;font-weight:600;font-size:15px;color:var(--ink);list-style:none;position:relative}
+details.house summary::-webkit-details-marker{display:none}
+details.house summary::before,details.house summary::after{content:"";position:absolute;left:4px;top:50%;width:12px;height:2px;margin-top:-1px;background:currentColor;border-radius:1px}
+details.house summary::after{transform:rotate(90deg)}
+details.house[open] summary::after{display:none}
 details.house summary:hover{color:var(--accent)}
 details.house .sents{border-top:0}
-.side h3{font-size:16px;margin:0 0 4px}
-.side p{font-size:14px;color:var(--ink-2);margin:0 0 12px}
-.side .group + .group{margin-top:28px}
+.side h3{font-size:16px;margin:0 0 8px}
+.side .hint{font-size:14px;color:var(--ink-2);margin:0 0 14px}
+.side .group + .group{margin-top:24px}
+@media (max-width:959px){.stmt-grid .side{order:-1;border-top:1px solid var(--rule);padding-top:16px}.stmt-grid{gap:24px}.side .group{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px}.side .group + .group{margin-top:12px}.side h3{margin:0;font-size:15px;flex:none}}
 .plist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.pbtn{background:var(--sheet);border:1px solid var(--rule-strong);border-radius:4px;padding:4px 10px;font-size:15px;cursor:pointer;color:var(--ink);text-align:left}
+.pbtn{background:var(--sheet);border:1px solid var(--control-border);border-radius:4px;padding:4px 10px;font-size:15px;cursor:pointer;color:var(--ink);text-align:left}
 .pbtn:hover{border-color:var(--accent);color:var(--accent)}
-.pbtn.dropped{color:var(--ink-2);text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:var(--ink-3)}
-.pbtn.dropped:hover{color:var(--accent)}
+.pbtn.dropped{color:var(--ink-2)}
+
 .none{font-size:14px;color:var(--ink-2)}
 
 /* Section 3 */
 .scrub{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:12px 14px;margin-top:36px}
 .scrub output{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-weight:750;font-size:28px;letter-spacing:-.02em;min-width:5.2ch}
 .scrub label{font-size:14px;color:var(--ink-2);grid-column:1/-1}
-input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:transparent;cursor:pointer}
+input[type=range]:focus{outline:none}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--control-border);border-radius:1px}
+input[type=range]::-moz-range-track{height:2px;background:var(--control-border);border-radius:1px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;margin-top:-8px;border-radius:50%;background:var(--accent);border:2px solid var(--paper)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid var(--paper)}
+input[type=range]:focus-visible::-webkit-slider-thumb{outline:3px solid var(--focus);outline-offset:2px}
+input[type=range]:focus-visible::-moz-range-thumb{outline:3px solid var(--focus);outline-offset:2px}
 @media (max-width:640px){.scrub{grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px}.scrub output{grid-column:1/-1}}
 .l-actual{stroke:var(--ink);stroke-width:2.75;fill:none;stroke-linejoin:round}
-.l-vint{stroke:var(--rule-strong);stroke-width:1.25;fill:none;stroke-dasharray:4 4}
+.l-vint{stroke:var(--ink-2);stroke-width:1;fill:none;pointer-events:none}
+.l-vint.hov{stroke:var(--accent);stroke-width:2.5;opacity:1 !important}
+.v-hit{stroke:var(--ink);stroke-opacity:0;stroke-width:12;fill:none;pointer-events:stroke;cursor:pointer}
+.v-hov{fill:var(--ink);font-size:13px;font-weight:650;font-family:"Public Sans",sans-serif;paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
 .l-vsel{stroke:var(--accent);stroke-width:2.5;fill:none;stroke-dasharray:7 5}
 .v-pt{fill:var(--paper);stroke:var(--accent);stroke-width:2}
 .v-act{fill:var(--ink)}
 .v-miss{stroke:var(--ink-2);stroke-width:1;stroke-dasharray:1 3}
-.v-label{fill:var(--accent);font-size:13px;font-weight:650;font-family:"Public Sans",sans-serif}
+.v-label{fill:var(--accent);font-size:13px;font-weight:650;font-family:"Public Sans",sans-serif;paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
 .today-l{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 3}
-.today-t{fill:var(--ink-3);font-size:12.5px;font-family:"Public Sans",sans-serif}
+.today-t{fill:var(--ink-3);font-size:13px;font-family:"Public Sans",sans-serif}
 .tests{display:grid;grid-template-columns:minmax(0,1fr);gap:56px 64px;margin-top:64px}
 @media (min-width:980px){.tests{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .tests > div > h3{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-weight:700;font-size:clamp(1.35rem,1.1rem + .8vw,1.7rem);letter-spacing:-.015em;line-height:1.15;margin:0 0 8px;padding-top:16px;border-top:2px solid var(--ink)}
 .tests .sub{color:var(--ink-2);font-size:15px;margin:0 0 20px;max-width:52ch}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table.plain{border-collapse:collapse;width:100%;font-size:15px;min-width:440px}
+table.plain{border-collapse:collapse;width:100%;font-size:15px}
+@media (max-width:640px){table.plain .c-n{display:none}table.plain th,table.plain td{padding:9px 6px}table.plain{font-size:14px}}
 table.plain tbody th{white-space:nowrap}
 table.plain th,table.plain td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:bottom}
 table.plain th:first-child,table.plain td:first-child{text-align:left;padding-left:0}
@@ -239,20 +273,23 @@ table.plain td.better{font-weight:650}
 .cal-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:baseline;font-size:14px;padding:8px 0 6px;border-bottom:1px solid var(--rule)}
 .cal-row .cal-track{grid-column:1/-1}
 .cal-row:first-of-type{border-top:1px solid var(--rule)}
-.cal-row .t2{color:var(--ink-2);text-align:right;font-variant-numeric:tabular-nums}
+.cal-row .t2{color:var(--ink-2);font-variant-numeric:tabular-nums}
 .cal-track{position:relative;height:16px;margin-top:4px}
 .cal-track::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:var(--rule)}
 .cal-said,.cal-got{position:absolute;top:0;width:2px;height:16px;margin-left:-1px}
 .cal-said{background:var(--ink-3)}
 .cal-got{width:12px;height:12px;top:2px;margin-left:-6px;border-radius:50%;background:var(--accent)}
 .misses{margin-top:28px}
+.fedmiss{margin-top:48px}
+.fedmiss ul{display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px}
+@media (min-width:860px){.fedmiss ul{grid-template-columns:repeat(3,minmax(0,1fr))}.fedmiss li:first-child{border-top:0}.fedmiss ul{border-top:1px solid var(--rule)}}
 .misses ul{list-style:none;margin:0;padding:0}
 .misses li{font-size:15px;padding:7px 0;border-bottom:1px solid var(--rule)}
 .misses li:first-child{border-top:1px solid var(--rule)}
 .misses li b{font-weight:650}
 .call{margin-top:64px;padding-top:16px;border-top:2px solid var(--ink)}
 .call h3{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-weight:700;font-size:clamp(1.35rem,1.1rem + .8vw,1.7rem);letter-spacing:-.015em;line-height:1.15;margin:0 0 8px}
-.odds{display:flex;max-width:760px;height:36px;border-radius:4px;overflow:hidden;margin-top:20px;border:1px solid var(--rule-strong);background:var(--sheet)}
+.odds{display:flex;height:36px;border-radius:4px;overflow:hidden;margin-top:20px;border:1px solid var(--rule-strong);background:var(--sheet)}
 .odds div{height:100%}
 .o-hold{background:var(--hold)} .o-hike{background:var(--hike)} .o-cut{background:var(--cut)}
 .odds-key{display:flex;flex-wrap:wrap;gap:6px 28px;margin:12px 0 0;padding:0;list-style:none;font-size:16px}
@@ -267,21 +304,24 @@ table.plain td.better{font-weight:650}
 .field label .ex{font-weight:400;font-size:13px;color:var(--ink-2);font-style:italic;white-space:nowrap}
 .money{position:relative}
 .money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink-2);font-size:18px;pointer-events:none}
-.money input{width:100%;font:inherit;font-size:19px;padding:10px 12px 10px 28px;border:1px solid var(--rule-strong);border-radius:5px;background:var(--sheet);color:var(--ink);min-height:48px}
+.money input{width:100%;font:inherit;font-size:19px;padding:10px 12px 10px 28px;border:1px solid var(--control-border);border-radius:5px;background:var(--sheet);color:var(--ink);min-height:48px}
 .money input:focus{outline:3px solid var(--focus);outline-offset:1px;border-color:var(--accent)}
 .money input.is-ex{color:var(--ink-2)}
-.check{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:600;min-height:48px;cursor:pointer}
-.check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+.money input[aria-invalid="true"]{border-color:var(--hike);outline-color:var(--hike)}
+.field-err{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--hike)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:600;min-height:48px;cursor:pointer;line-height:1.35;align-self:end;padding-bottom:4px}
+.check .hint{display:block;font-weight:400;font-size:13.5px;color:var(--ink-2)}
+.check input{width:20px;height:20px;margin:0;accent-color:var(--accent);flex:none}
 .privacy{font-size:14px;color:var(--ink-2);margin:16px 0 0}
 fieldset.when{border:0;padding:0;margin:28px 0 0;min-width:0}
 fieldset.when legend{font-size:15px;font-weight:600;padding:0;margin-bottom:8px}
-.pills{display:flex;flex-wrap:wrap;gap:8px}
-.pills label{position:relative;cursor:pointer}
-.pills input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.pills span{display:inline-block;padding:7px 14px;border:1px solid var(--rule-strong);border-radius:999px;font-size:15px;font-weight:500;background:var(--sheet)}
-.pills input:checked + span{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.pills input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
-.billhead{font-size:clamp(1.25rem, 1rem + 1vw, 1.75rem);line-height:1.38;font-weight:500;max-width:46ch;margin:44px 0 0;letter-spacing:-.005em}
+
+
+
+
+
+
+.billhead{font-size:clamp(1.25rem, 1rem + 1vw, 1.75rem);line-height:1.38;font-weight:500;max-width:46ch;margin:44px 0 0;letter-spacing:-.005em;text-wrap:balance}
 .billhead b{font-weight:700}
 .netline{font-size:17px;color:var(--ink-2);margin:12px 0 0;max-width:60ch}
 .netline b{color:var(--ink)}
@@ -292,18 +332,20 @@ fieldset.when legend{font-size:15px;font-weight:600;padding:0;margin-bottom:8px}
 .lines .why{grid-column:1/-1;color:var(--ink-2);font-size:14px;margin-top:-2px}
 .ledger-wrap{margin-top:44px;max-width:920px}
 .ledger-wrap h3{margin-bottom:6px}
-.ledger-box{overflow:auto;max-height:520px;border:1px solid var(--rule-strong);border-radius:4px;background:var(--sheet);margin-top:14px}
-table.ledger{border-collapse:separate;border-spacing:0;width:100%;min-width:600px;font-size:15px}
+.ledger-box{overflow-x:auto;border:1px solid var(--rule-strong);border-radius:4px;background:var(--sheet);margin-top:14px}
+table.ledger{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 @media (max-width:640px){table.ledger th,table.ledger td{padding:8px 10px}table.ledger{font-size:14px}}
 table.ledger th,table.ledger td{padding:8px 14px;text-align:right;border-bottom:1px solid var(--rule);border-left:1px solid var(--rule);white-space:nowrap}
 table.ledger th:first-child,table.ledger td:first-child{text-align:left;border-left:0}
 table.ledger td:nth-child(2),table.ledger th:nth-child(2){border-right:1px solid var(--rule-strong)}
 table.ledger td:last-child,table.ledger th:last-child{border-left:3px double var(--rule-strong)}
-table.ledger thead th{position:sticky;top:0;background:var(--sheet);font-size:13px;font-weight:600;color:var(--ink-2);line-height:1.3;white-space:normal;vertical-align:bottom;border-bottom:2px solid var(--ink);z-index:1}
+table.ledger thead th{background:var(--sheet);font-size:13px;font-weight:600;color:var(--ink-2);line-height:1.3;white-space:normal;vertical-align:bottom;border-bottom:2px solid var(--ink);z-index:1}
 table.ledger tbody tr:nth-child(5n) td{border-bottom-color:var(--rule-strong)}
-table.ledger tfoot td{font-weight:700;background:var(--sheet);border-bottom:0;position:sticky;z-index:1}
-table.ledger tfoot tr:first-child td{bottom:41px}
-table.ledger tfoot tr:last-child td{bottom:0}
+table.ledger tfoot td{font-weight:700;background:var(--sheet);border-bottom:0}
+.ledger-sub{display:none}
+@media (max-width:640px){table.ledger .c-card,table.ledger .c-sav{display:none}table.ledger td:nth-child(2),table.ledger th:nth-child(2){border-right:0}.ledger-sub{display:block;font-size:13px;font-weight:400;color:var(--ink-2);margin-top:2px;white-space:normal}table.ledger td,table.ledger th{vertical-align:top}}
+
+
 table.ledger tfoot tr:first-child td{border-top:3px double var(--ink)}
 table.ledger tfoot tr + tr td{border-top:1px solid var(--rule)}
 table.ledger tfoot td:first-child{font-weight:600}
@@ -321,6 +363,7 @@ footer p{margin:0}
 footer ul{margin:0 0 6px;padding:0;list-style:none}
 .err{color:var(--hike);font-weight:600}
 .nw{white-space:nowrap}
+.mv{color:var(--ink);white-space:nowrap}
 </style>
 
 <div class="page">
@@ -336,7 +379,6 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
 
   <main>
   <section id="words" aria-labelledby="ask-h">
-    <p class="kicker" id="kicker">Every Federal Reserve policy statement since 2000, searchable, and set against what the Fed did with rates.</p>
     <h1 class="ask" id="ask-h">When did the Fed say <span class="qwrap"><label for="q" class="visually-hidden">Phrase to search for</label><input id="q" type="text" value="transitory" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="a word" enterkeyhint="search">?</span></h1>
     <span class="measure ask" id="measure" aria-hidden="true"></span>
     <div class="try" id="try"><span>Try</span></div>
@@ -352,16 +394,16 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
         <li><span class="sw sw-line sw-hold"></span>Held</li>
         <li><span class="sw sw-hike"></span>Raised</li>
         <li><span class="sw sw-cut"></span>Cut</li>
-        <li><span class="sw sw-band"></span><span id="band-legend">Statements that used the phrase</span></li>
+        <li><span class="sw sw-band" id="band-sw"></span><span id="band-legend">Statements that used the phrase</span></li>
       </ul>
     </div>
     <div class="chartbox" id="stair" tabindex="0" role="group" aria-roledescription="chart" aria-describedby="stair-help">
       <div class="readout" id="readout" hidden></div>
     </div>
-    <p class="chart-note" id="stair-help">Upper end of the Fed's target rate at each of 228 meetings. Click a meeting, or focus the chart and use the arrow keys, to read that statement below.</p>
+    <p class="chart-note" id="stair-help">The top of the Fed's target range at each of its 228 meetings. Click any step to read that day's statement.</p>
 
     <div class="words" id="quotes">
-      <h3>In the Fed's words</h3>
+      <p class="qlabel">In the Fed's words</p>
       <figure class="quote" id="q-first"><figcaption></figcaption><blockquote class="fed"></blockquote></figure>
       <figure class="quote" id="q-last"><figcaption></figcaption><blockquote class="fed"></blockquote></figure>
     </div>
@@ -383,9 +425,9 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
         <details class="house" id="house"><summary id="house-sum">Votes and housekeeping</summary><ol class="sents" id="house-list"></ol></details>
       </div>
       <aside class="side" aria-label="Phrases that changed at this meeting">
+        <p class="hint">Pick one to trace it on the chart.</p>
         <div class="group">
           <h3>Phrases that entered</h3>
-          <p>Pick one to trace it on the chart above.</p>
           <ul class="plist" id="entered"></ul>
         </div>
         <div class="group">
@@ -398,7 +440,7 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
 
   <section id="projections" aria-labelledby="pr-h">
     <h2 id="pr-h">What the Fed projected, and what happened</h2>
-    <p class="lede">Four times a year, officials publish where they expect rates to be at the end of this year and the next few. Each dashed line is one of those sets of projections, using the median official. The solid line is what happened.</p>
+    <p class="lede">Four times a year, officials publish where they expect rates to be at the end of this year and the next few. Each dashed line is one of those sets of projections, using the middle forecast among officials. The solid line is what happened.</p>
     <div class="scrub">
       <label for="v-range">Projections published in</label>
       <output id="v-out" for="v-range"></output>
@@ -418,13 +460,8 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
       <div>
         <h3>How far off were the Fed's projections?</h3>
         <p class="sub" id="err-sub">December projections only. Misses are in percentage points, compared with simply assuming rates would stay where they were.</p>
-        <div class="scroll"><table class="plain" id="err-table"><thead><tr><th scope="col">Looking ahead</th><th scope="col">Years scored</th><th scope="col">Average miss</th><th scope="col">Assuming no change</th><th scope="col">Within ¼ point</th></tr></thead><tbody></tbody></table></div>
+        <div class="scroll"><table class="plain" id="err-table"><thead><tr><th scope="col">Looking ahead</th><th scope="col" class="c-n">Years scored</th><th scope="col">Average miss</th><th scope="col">Assuming no change</th><th scope="col">Within ¼ point</th></tr></thead><tbody></tbody></table></div>
         <p class="foot" id="err-foot"></p>
-        <div class="misses">
-          <h4>Biggest misses</h4>
-          <p class="sub2">The worst December projection at each distance.</p>
-          <ul id="fed-misses"></ul>
-        </div>
       </div>
       <div>
         <h3>Our own forecast, same test</h3>
@@ -433,7 +470,7 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
         <div class="split" id="fc-split"></div>
         <div class="calib">
           <h4>When it said a number, did it come true that often?</h4>
-          <p class="sub2">Bar: what it said, on average. Dot: how often that call came true.</p>
+          <p class="sub2">Line: what it said. Dot: how often it happened.</p>
           <div id="calib"></div>
         </div>
         <div class="misses">
@@ -442,6 +479,12 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
           <ul id="misses"></ul>
         </div>
       </div>
+    </div>
+
+    <div class="misses fedmiss">
+      <h4>The Fed's biggest misses</h4>
+      <p class="sub2">The worst December projection at each distance.</p>
+      <ul id="fed-misses"></ul>
     </div>
 
     <div class="call">
@@ -456,26 +499,27 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
     <h2 id="bill-h">Your Fed bill</h2>
     <p class="lede">When the Fed moves, card and credit-line rates follow, and so, more slowly, do savings rates. Put in your own balances to see both sides.</p>
     <div class="inputs">
-      <div class="field"><label for="b-card">Credit card balance <span class="ex" data-ex="b-card">example</span></label><div class="money"><span>$</span><input id="b-card" type="text" inputmode="numeric" value="5,000" class="is-ex"></div></div>
-      <div class="field"><label for="b-debt">Other variable-rate debt, like a home equity line <span class="ex" data-ex="b-debt">example</span></label><div class="money"><span>$</span><input id="b-debt" type="text" inputmode="numeric" value="0" class="is-ex"></div></div>
-      <div class="field"><label for="b-sav">Savings in a high-yield account <span class="ex" data-ex="b-sav">example</span></label><div class="money"><span>$</span><input id="b-sav" type="text" inputmode="numeric" value="10,000" class="is-ex"></div></div>
-      <label class="check"><input type="checkbox" id="b-mort"><span>I have a fixed-rate mortgage</span></label>
+      <div class="field"><label for="b-card">Credit card balance <span class="ex" data-ex="b-card">example</span></label><div class="money"><span>$</span><input id="b-card" aria-describedby="b-card-err" aria-invalid="false" type="text" inputmode="numeric" value="5,000" class="is-ex"></div><p class="field-err" id="b-card-err" hidden>Numbers only</p></div>
+      <div class="field"><label for="b-debt">Other variable-rate debt, like a home equity line <span class="ex" data-ex="b-debt">example</span></label><div class="money"><span>$</span><input id="b-debt" aria-describedby="b-debt-err" aria-invalid="false" type="text" inputmode="numeric" value="0" class="is-ex"></div><p class="field-err" id="b-debt-err" hidden>Numbers only</p></div>
+      <div class="field"><label for="b-sav">Savings in a high-yield account <span class="ex" data-ex="b-sav">example</span></label><div class="money"><span>$</span><input id="b-sav" aria-describedby="b-sav-err" aria-invalid="false" type="text" inputmode="numeric" value="10,000" class="is-ex"></div><p class="field-err" id="b-sav-err" hidden>Numbers only</p></div>
+      <label class="check"><input type="checkbox" id="b-mort"><span>I have a fixed-rate mortgage<span class="hint">Adds a line that stays at $0.</span></span></label>
     </div>
     <p class="privacy">Nothing you type leaves this page.</p>
     <fieldset class="when">
       <legend>Count from</legend>
-      <div class="pills" id="pills"></div>
+      <div class="seg radios" id="pills"></div>
     </fieldset>
     <p class="billhead" id="billhead" aria-live="polite"></p>
     <p class="netline" id="netline"></p>
+    <div id="bill-out">
     <ul class="lines" id="lines"></ul>
 
     <div class="ledger-wrap">
       <h3>Every move, entered in the ledger</h3>
-      <p class="sub" style="color:var(--ink-2);margin:0;font-size:15px">Monthly figures are the change compared with your starting date. The last column keeps a running tally.</p>
-      <div class="ledger-box" tabindex="0" role="region" aria-label="Ledger of rate changes and their monthly effect">
+      <p class="sub" style="color:var(--ink-2);margin:0;font-size:15px">The last column is how much better or worse off you are each month than at the start.</p>
+      <div class="ledger-box" role="region" aria-label="Ledger of rate changes and their monthly effect on you">
         <table class="ledger" id="ledger">
-          <thead><tr><th scope="col">Meeting</th><th scope="col">Move, points</th><th scope="col">Borrowing cost, per month</th><th scope="col">Savings interest, per month</th><th scope="col">Running net, per month</th></tr></thead>
+          <thead><tr><th scope="col">Meeting</th><th scope="col">Fed move</th><th scope="col" class="c-card">Card and credit line, per month</th><th scope="col" class="c-sav">Savings, per month</th><th scope="col">Net to you, per month</th></tr></thead>
           <tbody></tbody><tfoot></tfoot>
         </table>
       </div>
@@ -490,6 +534,7 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
     <div class="next">
       <h3 id="next-h">At the next meeting</h3>
       <ul id="next-list"></ul>
+    </div>
     </div>
   </section>
   </main>
