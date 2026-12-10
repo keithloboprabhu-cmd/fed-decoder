@@ -31,12 +31,27 @@ def _next_meeting(after: str) -> dict | None:
         return None
 
 
+def _readable(items: list[str], text: str, cap: int = 6) -> list[str]:
+    """Keep only phrases a person can read: two or more words that appear verbatim in the
+    statement they are attributed to (the engine's n-grams drop stopwords, which can leave
+    fragments like "committee determine")."""
+    low = " ".join(text.lower().split())
+    out = []
+    for p in items:
+        q = " ".join(p.lower().split())
+        if len(q.split()) >= 2 and q in low and q not in out:
+            out.append(q)
+    return out[:cap]
+
+
 def main() -> None:
     gt = store.ground_truth().sort_values("meeting_date")
     meetings = []
+    prev_text = ""
     for r in gt.itertuples():
         d = str(r.meeting_date.date())
         ages = phrases.sentence_ages(d)
+        policy_text = " ".join(a["text"] for a in ages if a["kind"] == "policy")
         ch = phrases.phrases_changed_at(d)
         fc = receipts.forecast_for(d)
         meetings.append({
@@ -45,9 +60,10 @@ def main() -> None:
             "dis": list(r.dissenters),
             "s": [{"t": a["text"], "k": a["kind"], "st": a["status"], "n": a["streak"], "since": a["since"], "first": a["first_seen"],
                    **({"prev": a["previous_text"]} if a.get("previous_text") else {})} for a in ages],
-            "entered": ch.get("entered", [])[:8], "dropped": ch.get("dropped", [])[:8],
+            "entered": _readable(ch.get("entered", []), policy_text), "dropped": _readable(ch.get("dropped", []), prev_text),
             "fc": None if not fc else {k: fc.get(k) for k in ("asof", "p_cut", "p_hold", "p_hike", "pick", "actual", "hit")},
         })
+        prev_text = policy_text
     notable = phrases.notable_phrases(14)
     have = {n["phrase"] for n in notable}
     famous = []
