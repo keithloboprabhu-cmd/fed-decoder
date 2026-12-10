@@ -59,7 +59,7 @@ body{margin:0;background:var(--paper);color:var(--ink);overflow-x:hidden}
 .num,.page table,.page input,.page select,.page output{font-variant-numeric:tabular-nums}
 .fed{font-family:"Source Serif 4","Source Serif Pro",Georgia,"Times New Roman",serif}
 a{color:var(--accent)}
-:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:2px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:2px}
 button{font:inherit;color:inherit}
 
 /* Top bar */
@@ -86,9 +86,10 @@ h1.ask,.ask{
   line-height:1.02;vertical-align:baseline;
 }
 .ask input::placeholder{color:var(--ink-3);opacity:1}
+.ask input{margin-right:5px}
 .ask input:focus{outline:none;background:var(--accent-soft);border-bottom-color:var(--ink)}
-.ask input:focus-visible{outline:none}
-.measure{position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0;max-width:none;margin:0}
+.ask input:focus-visible{border-bottom-width:.11em;border-bottom-color:var(--ink);outline:3px solid var(--focus);outline-offset:2px;border-radius:2px}
+.measure{position:fixed;left:0;top:0;height:0;overflow:hidden;width:max-content;max-width:none;visibility:hidden;white-space:pre;margin:0;padding:0;pointer-events:none}
 h1.ask{margin-top:44px}
 @media (max-width:640px){h1.ask{margin-top:28px}}
 
@@ -100,6 +101,7 @@ h1.ask{margin-top:44px}
 .chip[aria-pressed="true"]{color:var(--ink);font-weight:650;text-decoration:none}
 .answer{font-size:clamp(1.2rem, 1rem + .9vw, 1.6rem);line-height:1.38;font-weight:500;max-width:54ch;margin:24px 0 0;text-wrap:balance}
 .answer b{font-weight:700}
+.answer,.legend,.quote figcaption{overflow-wrap:anywhere}
 
 /* Chart frames */
 .chart-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;margin:20px 0 6px}
@@ -118,7 +120,7 @@ h1.ask{margin-top:44px}
 .seg label input:focus-visible + span{outline:3px solid var(--focus);outline-offset:-3px}
 @media (max-width:480px){.seg.radios{display:grid;grid-template-columns:1fr 1fr}.seg.radios label:nth-child(3){border-left:0}.seg.radios label:nth-child(n+3){border-top:1px solid var(--control-border)}.seg.radios label span{text-align:center}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink-2);margin:0;padding:0;list-style:none}
-.legend li{display:inline-flex;align-items:center;gap:7px}
+.legend li{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .sw{display:inline-block;width:14px;height:14px;flex:none}
 .sw-line{height:3px;width:16px}
 .sw-hold{background:var(--hold)}
@@ -178,8 +180,8 @@ h3{font-size:18px;font-weight:650;line-height:1.3;margin:0 0 12px;letter-spacing
 .picker{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:32px}
 @media (max-width:640px){.picker{display:grid;grid-template-columns:1fr 1fr}.picker .select{grid-column:1/-1;grid-row:1;width:100%}}
 .btn{background:var(--sheet);border:1px solid var(--control-border);border-radius:5px;padding:8px 14px;font-size:15px;font-weight:500;cursor:pointer;color:var(--ink)}
-.btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
-.btn:disabled{opacity:.45;cursor:default}
+.btn:hover:not([aria-disabled="true"]){border-color:var(--accent);color:var(--accent)}
+.btn[aria-disabled="true"]{opacity:.45;cursor:default}
 .select{appearance:none;-webkit-appearance:none;background:var(--sheet);border:1px solid var(--control-border);border-radius:5px;padding:8px 36px 8px 12px;font:inherit;font-size:15px;color:var(--ink);min-width:0;max-width:100%;cursor:pointer;
   background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 50%),linear-gradient(135deg,var(--ink-2) 50%,transparent 50%);
   background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px;background-repeat:no-repeat}
@@ -364,6 +366,9 @@ footer{margin-top:96px;padding-top:24px;border-top:1px solid var(--rule);font-si
 footer p{margin:0}
 footer ul{margin:0 0 6px;padding:0;list-style:none}
 .err{color:var(--hike);font-weight:600}
+.loadfail{padding-block:72px 24px}
+.loadfail p{font-size:clamp(1.2rem, 1rem + .9vw, 1.6rem);font-weight:500;margin:0 0 20px;max-width:40ch}
+@media (max-width:640px){.select,.money input,.btn,.pbtn,.seg button,.seg label span{font-size:16px}}
 .nw{white-space:nowrap}
 .mv{color:var(--ink);white-space:nowrap}
 </style>
@@ -381,8 +386,8 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
 
   <main>
   <section id="words" aria-labelledby="ask-h">
-    <h1 class="ask" id="ask-h">When did the Fed say <span class="qwrap"><label for="q" class="visually-hidden">Phrase to search for</label><input id="q" type="text" value="transitory" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="a word" enterkeyhint="search">?</span></h1>
-    <span class="measure ask" id="measure" aria-hidden="true"></span>
+    <h1 class="ask" id="ask-h">When did the Fed say <span class="qwrap"><input id="q" type="text" aria-label="Phrase to search for" maxlength="60" value="transitory" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="a word" enterkeyhint="search">?</span></h1>
+    <span class="measure" id="measure" aria-hidden="true"></span>
     <div class="try" id="try"><span>Try</span></div>
     <p class="answer" id="answer" aria-live="polite"></p>
 
@@ -503,9 +508,9 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
     <h2 id="bill-h">Your Fed bill</h2>
     <p class="lede">When the Fed moves, card and credit-line rates follow, and so, more slowly, do savings rates. Put in your own balances to see both sides.</p>
     <div class="inputs">
-      <div class="field"><label for="b-card">Credit card balance <span class="ex" data-ex="b-card">example</span></label><div class="money"><span>$</span><input id="b-card" aria-describedby="b-card-err" aria-invalid="false" type="text" inputmode="numeric" value="5,000" class="is-ex"></div><p class="field-err" id="b-card-err" hidden>Numbers only</p></div>
-      <div class="field"><label for="b-debt">Other variable-rate debt, like a home equity line <span class="ex" data-ex="b-debt">example</span></label><div class="money"><span>$</span><input id="b-debt" aria-describedby="b-debt-err" aria-invalid="false" type="text" inputmode="numeric" value="0" class="is-ex"></div><p class="field-err" id="b-debt-err" hidden>Numbers only</p></div>
-      <div class="field"><label for="b-sav">Savings in a high-yield account <span class="ex" data-ex="b-sav">example</span></label><div class="money"><span>$</span><input id="b-sav" aria-describedby="b-sav-err" aria-invalid="false" type="text" inputmode="numeric" value="10,000" class="is-ex"></div><p class="field-err" id="b-sav-err" hidden>Numbers only</p></div>
+      <div class="field"><label for="b-card">Credit card balance <span class="ex" data-ex="b-card">example</span></label><div class="money"><span>$</span><input id="b-card" aria-describedby="b-card-err" aria-invalid="false" type="text" inputmode="decimal" value="5,000" class="is-ex"></div><p class="field-err" id="b-card-err" hidden>Numbers only</p></div>
+      <div class="field"><label for="b-debt">Other variable-rate debt, like a home equity line <span class="ex" data-ex="b-debt">example</span></label><div class="money"><span>$</span><input id="b-debt" aria-describedby="b-debt-err" aria-invalid="false" type="text" inputmode="decimal" value="0" class="is-ex"></div><p class="field-err" id="b-debt-err" hidden>Numbers only</p></div>
+      <div class="field"><label for="b-sav">Savings in a high-yield account <span class="ex" data-ex="b-sav">example</span></label><div class="money"><span>$</span><input id="b-sav" aria-describedby="b-sav-err" aria-invalid="false" type="text" inputmode="decimal" value="10,000" class="is-ex"></div><p class="field-err" id="b-sav-err" hidden>Numbers only</p></div>
       <label class="check"><input type="checkbox" id="b-mort"><span>I have a fixed-rate mortgage<span class="hint">Adds a line that stays at $0.</span></span></label>
     </div>
     <p class="privacy">Nothing you type leaves this page.</p>
@@ -543,7 +548,7 @@ footer ul{margin:0 0 6px;padding:0;list-style:none}
   </section>
   </main>
 
-  <footer id="foot"></footer>
+  <footer id="foot"><p>Not financial advice.</p><p>Built by Keith LoboPrabhu</p></footer>
 </div>
 </div>
 
@@ -573,26 +578,52 @@ const nw = s => `<span class="nw">${s}</span>`;
 const MINUS = '−';
 const svgEl = (w, h, label, inner) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(label)}">${inner}</svg>`;
 
-let D, M, N, S = { q: 'transitory', range: 'all', sel: 0, vint: 0, start: 'y2022' };
+let D, M, N, S = { q: 'transitory', range: 'all', sel: 0, vint: 0, start: 'y2022', final: true };
 let search = { ok: false, hits: [], runs: [], shade: [], inv: false, sentIdx: [] };
 
+let failed = false;
+function showLoadError(e) {
+  failed = true;
+  console.error('Fed Decoder: data failed to load or initialise.', e);
+  const main = document.querySelector('main');
+  main.innerHTML = `<section class="loadfail" aria-live="assertive"><p>The record didn't load. Check your connection and reload the page.</p><button type="button" class="btn" id="reload">Reload</button></section>`;
+  $('#reload').addEventListener('click', () => location.reload());
+}
+function validate(d) {
+  const ok = d && Array.isArray(d.meetings) && d.meetings.length > 1 && d.meetings.every(m => m && m.d && Array.isArray(m.s))
+    && d.phrases && Array.isArray(d.phrases.famous) && d.dots && Array.isArray(d.dots.vintages) && d.dots.vintages.length
+    && d.dots.errors_december && d.dots.errors_december.horizons && d.forecast && d.forecast.record && d.forecast.open
+    && d.next_meeting && d.next_meeting.d && d.generated;
+  if (!ok) throw new Error('data.json is missing required keys');
+  return d;
+}
 fetch('data.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .then(init)
-  .catch(e => { $('#answer').innerHTML = `<span class="err">The record could not be loaded (${esc(e.message)}).</span>`; });
+  .then(d => init(validate(d)))
+  .catch(showLoadError);
 
 function init(data) {
   D = data; M = D.meetings; N = M.length;
   S.sel = N - 1;
   initWords(); initStatement(); initProjections(); initBill(); initFooter();
-  let rz; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { renderStair(false); renderDots(); sizeInput(); }); }).observe($('.col'));
-  if (document.fonts) { document.fonts.ready.then(() => { sizeInput(); renderStair(false); renderDots(); }); document.fonts.addEventListener('loadingdone', sizeInput); }
   selfCheck();
+  // Redraw only when the column width really changes (the first observer callback would cancel the band animation).
+  const col = $('.col'); let lastW = col.clientWidth, rz;
+  new ResizeObserver(entries => {
+    const w = entries[0].contentRect.width;
+    if (failed || Math.abs(w - lastW) < 1) return;
+    lastW = w; cancelAnimationFrame(rz);
+    rz = requestAnimationFrame(() => { renderStair(false); renderDots(); sizeInput(); });
+  }).observe(col);
+  if (document.fonts) { document.fonts.ready.then(() => { if (!failed) sizeInput(); }); document.fonts.addEventListener('loadingdone', () => { if (!failed) sizeInput(); }); }
 }
 
 /* ---------------- 1. Words ---------------- */
-function normQ(q) { return q.trim().replace(/\s+/g, ' ').toLowerCase(); }
+function normQ(q) { return q.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').trim().replace(/\s+/g, ' ').toLowerCase(); }
 function makeRe(q, flags) {
-  const src = q.split(' ').map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]")).join('\\s+');
+  // Spaces and hyphens in the query match either in the text; straight and curly quotes match either.
+  const src = q.split(/[\s-]+/).filter(Boolean)
+    .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’‘]").replace(/"/g, '["“”]'))
+    .join('[\\s-]+');
   return new RegExp((/^\w/.test(q) ? '\\b' : '') + src + (/\w$/.test(q) ? '\\b' : ''), flags);
 }
 function runSearch(raw) {
@@ -621,7 +652,12 @@ function renderAnswer() {
   $('#band-sw').classList.toggle('inv', !!search.inv);
   if (!search.ok) { a.textContent = 'Type at least three letters to search the statements.'; $('#quotes').hidden = true; return; }
   const h = search.hits;
-  if (!h.length) { a.innerHTML = `The Fed has never said “${qs}” in a statement.`; $('#quotes').hidden = true; return; }
+  if (!h.length) {
+    a.innerHTML = /[.;:!?]\s/.test(q) ? `No single sentence contains “${qs}”.`
+      : S.final ? `The Fed has never said “${qs}” in a statement.`
+      : `No statement contains “${qs}” yet. Keep typing or press Enter.`;
+    $('#quotes').hidden = true; return;
+  }
   const first = M[h[0]], last = M[h[h.length-1]];
   let s;
   if (h.length === 1) s = `In <b>1 of ${N}</b> statements, in ${monthYear(first.d)}.`;
@@ -658,13 +694,13 @@ function sizeInput() {
   meas.textContent = inp.value || inp.placeholder;
   const fs = parseFloat(cs.fontSize) || 40;
   const base = meas.getBoundingClientRect().width + 6;
-  const avail = Math.max(80, h1.clientWidth - fs * 0.5);
+  const avail = Math.max(80, h1.clientWidth - fs * 0.55 - 12);
   const scale = base > avail ? Math.max(0.55, avail / base) : 1;
   inp.style.setProperty('--qscale', scale.toFixed(3));
   inp.style.width = Math.min(avail, Math.ceil(base * scale)) + 'px';
 }
 function setQuery(v, scroll) {
-  const inp = $('#q'); inp.value = v; sizeInput(); update(true);
+  const inp = $('#q'); inp.value = v; sizeInput(); S.final = true; update(true);
   if (scroll) $('#words').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
 }
 function update(animate) { runSearch($('#q').value); renderAnswer(); renderStair(animate); markChips(); }
@@ -679,13 +715,12 @@ function initWords() {
   chosen.forEach(p => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.p = p; b.textContent = p; b.addEventListener('click', () => setQuery(p, false)); tr.appendChild(b); });
   let t;
   const inp = $('#q');
-  inp.addEventListener('input', () => { sizeInput(); clearTimeout(t); t = setTimeout(() => update(true), 150); });
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(t); update(true); } });
-  document.querySelectorAll('#ranges button').forEach(b => b.addEventListener('click', () => {
-    S.range = b.dataset.r;
-    document.querySelectorAll('#ranges button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    renderStair(false);
-  }));
+  // While typing, a miss is provisional; Enter, blur or a suggestion makes it final.
+  const finalize = () => { clearTimeout(t); S.final = true; if (normQ(inp.value) !== search.q) update(true); else renderAnswer(); };
+  inp.addEventListener('input', () => { sizeInput(); S.final = false; clearTimeout(t); t = setTimeout(() => update(true), 150); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') finalize(); });
+  inp.addEventListener('blur', finalize);
+  document.querySelectorAll('#ranges button').forEach(b => b.addEventListener('click', () => setRange(b.dataset.r)));
   sizeInput();
   update(true);
   const box = $('#stair');
@@ -701,6 +736,11 @@ function initWords() {
 }
 
 let stairGeo = null;
+function setRange(r) {
+  S.range = r;
+  document.querySelectorAll('#ranges button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.r === r)));
+  renderStair(false);
+}
 function stairDomain() {
   const end = T(D.next_meeting.d);
   if (S.range === 'gfc') return [T('2008-01-01'), T('2016-01-01')];
@@ -774,6 +814,8 @@ function renderStair(animate) {
     const r = box.querySelector('svg').getBoundingClientRect();
     const tv = x0 + (ev.clientX - r.left - m.l) / pw * (x1 - x0);
     let k = 0; for (let i = 0; i < N; i++) { if (T(M[i].d) <= tv) k = i; else break; }
+    // A meeting dated before the visible range is drawn outside the plot: take the first one inside.
+    if (T(M[k].d) < x0 && k + 1 < N && T(M[k+1].d) <= x1) k++;
     return k;
   };
   hit.addEventListener('pointermove', ev => showReadout(idxAt(ev)));
@@ -797,7 +839,7 @@ function showReadout(i) {
   if (xv < m.l || xv > W - m.r) { hideReadout(); return; }
   hair.setAttribute('x1', xv); hair.setAttribute('x2', xv); hair.setAttribute('visibility', 'visible');
   const ro = $('#readout');
-  ro.innerHTML = `<b>${longDate(mm.d)}</b>${range(mm)}<br>${moveWords(mm)}${search.ok && search.sentIdx[i] >= 0 ? `<br><span class="flat">Said “${esc(search.q)}”</span>` : ''}`;
+  ro.innerHTML = `<b>${longDate(mm.d)}</b>${range(mm)}<br>${moveWords(mm)}${search.ok && search.sentIdx[i] >= 0 ? `<br><span class="flat">Said “${esc(search.q.length > 28 ? search.q.slice(0, 27) + '…' : search.q)}”</span>` : ''}`;
   ro.hidden = false;
   const w = ro.offsetWidth;
   let left = xv + 12; if (left + w > W) left = xv - 12 - w; if (left < 0) left = 0;
@@ -807,6 +849,9 @@ function hideReadout() { const h = $('#hair'); if (h) h.setAttribute('visibility
 
 /* ---------------- 2. One statement ---------------- */
 let maxN = 1;
+// Buttons at the end of a sequence stay focusable: aria-disabled instead of disabled.
+const setOff = (sel, off) => $(sel).setAttribute('aria-disabled', String(off));
+const onActive = (sel, fn) => $(sel).addEventListener('click', e => { if (e.currentTarget.getAttribute('aria-disabled') !== 'true') fn(); });
 const FRAC = { 25: '¼', 50: '½', 75: '¾' };
 function sizeWords(bps) {
   const a = Math.abs(bps), whole = Math.floor(a / 100), rem = a % 100;
@@ -822,12 +867,15 @@ function initStatement() {
     return `<option value="${i}">${shortDate(m.d)} (${mv})</option>`;
   }).join('');
   sel.addEventListener('change', () => selectMeeting(+sel.value));
-  $('#m-prev').addEventListener('click', () => selectMeeting(Math.max(0, S.sel - 1)));
-  $('#m-next').addEventListener('click', () => selectMeeting(Math.min(N - 1, S.sel + 1)));
+  onActive('#m-prev', () => selectMeeting(Math.max(0, S.sel - 1)));
+  onActive('#m-next', () => selectMeeting(Math.min(N - 1, S.sel + 1)));
   renderStatement();
 }
 function selectMeeting(i, fromChart) {
-  S.sel = i; drawSel(); renderStatement();
+  S.sel = i;
+  const [x0, x1] = stairDomain(), tv = T(M[i].d);
+  if (tv < x0 || tv > x1) setRange('all'); else drawSel(); // keep the marker visible
+  renderStatement();
   if (fromChart) S.noted = true;
   if (S.noted) $('#stair-help').innerHTML = `Showing ${longDate(M[i].d)} below. <a href="#statement">Read that statement</a>`;
 }
@@ -874,7 +922,7 @@ function wordDiff(a, b) {
 function ageOf(s) {
   if (s.st === 'new') return `<b class="is-new">New</b>`;
   if (s.st === 'edited') return `<b>Reworded</b>`;
-  return `<b>${s.n} ${s.n === 1 ? 'meeting' : 'meetings'}</b>since ${MON[P(s.since).m - 1]} ${P(s.since).y}`;
+  return `<b>Unchanged since ${monthYear(s.since)}</b>${s.n} ${s.n === 1 ? 'meeting' : 'meetings'} in a row`;
 }
 function sentHTML(s) {
   const tick = s.st === 'unchanged'
@@ -886,7 +934,7 @@ function sentHTML(s) {
 function renderStatement() {
   const m = M[S.sel];
   $('#m-sel').value = String(S.sel);
-  $('#m-prev').disabled = S.sel === 0; $('#m-next').disabled = S.sel === N - 1;
+  setOff('#m-prev', S.sel === 0); setOff('#m-next', S.sel === N - 1);
   $('#verdict').innerHTML = verdictOf(m);
   const pol = m.s.filter(s => s.k === 'policy'), oth = m.s.filter(s => s.k !== 'policy');
   $('#sents').innerHTML = pol.map(sentHTML).join('');
@@ -907,10 +955,12 @@ function initProjections() {
   S.vint = Math.max(0, V.findIndex(v => v.label === 'Dec 2021'));
   r.value = S.vint;
   r.addEventListener('input', () => { S.vint = +r.value; renderDots(); });
-  $('#v-prev').addEventListener('click', () => selectVintage(Math.max(0, S.vint - 1)));
-  $('#v-next').addEventListener('click', () => selectVintage(Math.min(V.length - 1, S.vint + 1)));
+  onActive('#v-prev', () => selectVintage(Math.max(0, S.vint - 1)));
+  onActive('#v-next', () => selectVintage(Math.min(V.length - 1, S.vint + 1)));
   renderDots(); renderErrors(); renderForecast();
 }
+// Misses are computed from the figures the reader sees: projection at one decimal, actual at two.
+const missOf = (projected, actual) => Math.round((Number(actual.toFixed(2)) - Number(projected.toFixed(1))) * 10) / 10;
 const pts1 = x => { const v = (Math.round(Math.abs(x) * 10) / 10).toFixed(1); return `${v} ${v === '1.0' ? 'point' : 'points'}`; };
 function selectVintage(i) { S.vint = i; $('#v-range').value = i; renderDots(); }
 function renderDots() {
@@ -918,7 +968,7 @@ function renderDots() {
   const V = D.dots.vintages, v = V[S.vint], box = $('#dots');
   $('#v-out').textContent = v.label;
   $('#v-range').setAttribute('aria-valuetext', `Projections from ${monthYear(v.asof)}`);
-  $('#v-prev').disabled = S.vint === 0; $('#v-next').disabled = S.vint === V.length - 1;
+  setOff('#v-prev', S.vint === 0); setOff('#v-next', S.vint === V.length - 1);
   $('#vleg').textContent = `Projections from ${v.label}`;
   const W = Math.max(280, box.clientWidth), small = W < 640, H = small ? 280 : 380;
   const m = { l: small ? 34 : 42, r: small ? 18 : 16, t: 18, b: 30 };
@@ -979,7 +1029,7 @@ function renderDots() {
   const p = v.points.find(pp => pp.horizon === 1 && pp.actual != null) || res.sort((a, b) => Math.abs(a.horizon - 1) - Math.abs(b.horizon - 1))[0];
   let f;
   if (p) {
-    const e = Math.round((p.actual - p.projected) * 10) / 10;
+    const e = missOf(p.projected, p.actual);
     f = `In ${when} officials expected rates at <b>${p.projected}%</b> by the end of ${p.year}. They ended at <b>${pct2(p.actual)}%</b>`;
     f += Math.abs(e) < 0.05 ? ', right where they said.' : `: <b>${pts1(e)} ${e > 0 ? 'higher' : 'lower'}</b>.`;
   } else {
@@ -996,7 +1046,7 @@ function renderErrors() {
   }).join('');
   $('#err-foot').textContent = 'Bold marks the smaller miss in each row.';
   $('#fed-misses').innerHTML = ['1', '2', '3'].filter(k => H[k] && H[k].worst_miss).map(k => {
-    const w = H[k].worst_miss, e = w.actual - w.projected;
+    const w = H[k].worst_miss, e = missOf(w.projected, w.actual);
     return `<li><b>${names[k]}:</b> in ${monthYear(w.asof)} officials expected ${w.projected}% for the end of ${w.year}. It ended at ${pct2(w.actual)}%, ${pts1(e)} ${e > 0 ? 'higher' : 'lower'}.</li>`;
   }).join('');
 }
@@ -1063,8 +1113,8 @@ function initBill() {
       const tag = document.querySelector(`[data-ex="${id}"]`); if (tag) tag.hidden = true;
       const ok = NUMERIC.test(el.value);
       el.setAttribute('aria-invalid', String(!ok)); err.hidden = ok;
-      if (!ok) return; // keep the last good figure rather than silently using $0
-      const v = parseFloat(el.value.replace(/[^0-9.]/g, ''));
+      // Invalid text counts as 0 so the results never reflect a figure that isn't on screen.
+      const v = ok ? parseFloat(el.value.replace(/[^0-9.]/g, '')) : 0;
       vals[id] = isFinite(v) && v > 0 ? v : 0;
       renderBill();
     });
@@ -1092,7 +1142,8 @@ function selfCheck() {
   console.assert(Math.abs(r.B - 954) < 5 && Math.abs(r.S - 1145) < 5, 'Ledger check failed', r.B, r.S);
   window.__ledgerCheck = { borrowing: r.B, savings: r.S };
 }
-const signed0 = x => Math.round(Math.abs(x)) === 0 ? '$0' : (x > 0 ? '+' : MINUS) + usd0(x);
+const signed0 = x => Math.abs(x) < 0.005 ? '$0' : Math.abs(x) < 1 ? signed2(x) : (x > 0 ? '+' : MINUS) + usd0(x);
+const money0 = x => Math.abs(x) >= 0.005 && Math.abs(x) < 1 ? 'less than $1' : usd0(x);
 const moveCell = bps => bps === 0 ? '0.00' : `<span aria-hidden="true">${bps > 0 ? '▲' : '▼'}</span><span class="visually-hidden">${bps > 0 ? 'Raised' : 'Cut'}</span> ${(Math.abs(bps) / 100).toFixed(2)}`;
 function renderBill() {
   // Every figure is the effect on the reader: paying more is negative, earning more is positive.
@@ -1101,8 +1152,8 @@ function renderBill() {
   const r = computeBill(card, debt, sav, st.iso);
   const debtWord = card && debt ? 'interest on your card and credit line' : debt ? 'interest on your credit line' : 'card interest';
   const sides = [];
-  if (card + debt > 0) sides.push(r.B >= 0 ? `cost you <b>${usd0(r.B)}</b> in extra ${debtWord}` : `saved you <b>${usd0(r.B)}</b> in ${debtWord}`);
-  if (sav > 0) sides.push(r.S >= 0 ? `earned you <b>${usd0(r.S)}</b> in extra savings interest` : `cost you <b>${usd0(r.S)}</b> in lost savings interest`);
+  if (card + debt > 0) sides.push(r.B >= 0 ? `cost you <b>${money0(r.B)}</b> in extra ${debtWord}` : `saved you <b>${money0(r.B)}</b> in ${debtWord}`);
+  if (sav > 0) sides.push(r.S >= 0 ? `earned you <b>${money0(r.S)}</b> in extra savings interest` : `cost you <b>${money0(r.S)}</b> in lost savings interest`);
   const head = $('#billhead'), net = $('#netline'), out = $('#bill-out');
   const any = card + debt + sav > 0;
   out.hidden = !any;
