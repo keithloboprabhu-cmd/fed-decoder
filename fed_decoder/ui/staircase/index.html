@@ -9,12 +9,13 @@
   html, body { margin: 0; padding: 0; background: var(--bg); font-family: 'Inter Tight', system-ui, sans-serif; color: var(--ink); overflow: hidden; }
   .bar { display: flex; align-items: center; gap: 4px; height: 30px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .bar::-webkit-scrollbar { display: none; }
-  .bar button { font: 500 13px 'JetBrains Mono', monospace; color: var(--sub); background: none; border: 1px solid transparent; border-radius: 6px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+  .bar button { font: 500 13px 'JetBrains Mono', monospace; color: var(--sub); background: none; border: 1px solid transparent; border-radius: 6px; padding: 3px 8px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
   .bar button:hover { color: var(--ink); }
   .bar button.on { color: var(--ink); border-color: var(--rule); background: #fff; }
   .bar button:focus-visible { outline: 2px solid var(--ink); }
   .bar .hint { margin-left: auto; font: 13px 'Inter Tight', sans-serif; color: var(--sub); white-space: nowrap; padding-left: 10px; }
-  @media (max-width: 520px) { .bar .hint { display: none; } }
+  .bar .legend { font: 13px 'JetBrains Mono', monospace; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+  @media (max-width: 520px) { .bar .hint:not(.legend) { display: none; } .bar .legend { padding-left: 6px; } }
   svg { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; outline: none; }
   svg:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 6px; }
   .axis { font: 13px 'JetBrains Mono', monospace; fill: var(--sub); }
@@ -30,7 +31,17 @@
   .lbl { font: 600 13px 'JetBrains Mono', monospace; fill: var(--ink); }
   .ghost { opacity: 0; transition: opacity .12s; pointer-events: none; }
   .ghost.on { opacity: 1; }
-  .glbl { font: 13px 'JetBrains Mono', monospace; fill: var(--sub); }
+  @media (prefers-reduced-motion: reduce) { .ghost { transition: none; } }
+  .glbl { font: 13px 'JetBrains Mono', monospace; fill: var(--sub); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  /* overlays: ink only (color is reserved for hike / cut) */
+  .ovb { fill: var(--ink); fill-opacity: .08; }
+  .ovb-top { stroke: var(--ink); stroke-width: 1; stroke-opacity: .6; }
+  .ovb-lbl { font: 13px 'JetBrains Mono', monospace; fill: var(--ink); paint-order: stroke; stroke: #EDEDE9; stroke-width: 3px; stroke-linejoin: round; }
+  .today { stroke: var(--sub); stroke-width: 1; stroke-dasharray: 1 3; opacity: .7; }
+  .gh { fill: none; stroke: var(--ink); stroke-width: 1; stroke-opacity: .35; stroke-dasharray: 4 3; stroke-linejoin: round; }
+  .gh.em { stroke-width: 1.5; stroke-opacity: .8; }
+  .gh-pt { fill: var(--bg); stroke: var(--ink); stroke-width: 1.2; stroke-opacity: .8; }
+  .gh-lbl { font: 13px 'JetBrains Mono', monospace; fill: var(--ink); fill-opacity: .85; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
 </style>
 </head>
 <body>
@@ -44,19 +55,59 @@
   const setHeight = (h) => send("streamlit:setFrameHeight", { height: h });
 
   const H = 172, PAD_L = 40, PAD_R = 14, PAD_T = 24, PAD_B = 22;
+  const DAY = 864e5, YEAR = 365.25 * DAY, CH = 7.8;  // CH: advance of one 13px JetBrains Mono glyph
+  const BASE_ARIA = "Rate staircase: choose a meeting. Use arrow keys to step through meetings.";
   const svg = document.getElementById("chart"), bar = document.getElementById("bar");
   svg.setAttribute("height", H);
   let M = [], presets = [], sel = -1, view = null, viewName = null, nonce = 0, today = null, lastArgsSel = null, keyTimer = null, dragging = false;
+  let bands = [], ghosts = [], legend = null, lastViewKey = null;
+  let hits = { bands: [], pts: [] };  // hover targets cached by draw()
 
-  const t = (d) => new Date(d + "T12:00:00Z").getTime();
-  const fmt = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const t = (d) => new Date(String(d).slice(0, 10) + "T12:00:00Z").getTime();
+  const fmt = (d) => new Date(String(d).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   const pct = (v) => v.toFixed(2).replace(/0$/, "") + "%";
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  function fmtRange(s, e) {
+    const a = new Date(t(s)), b = new Date(t(e)), o = { timeZone: "UTC" };
+    if (s === e) return fmt(s);
+    if (a.getUTCFullYear() === b.getUTCFullYear())
+      return a.toLocaleDateString("en-US", Object.assign({ month: "short", day: "numeric" }, o)) + " – " + fmt(e);
+    return fmt(s) + " – " + fmt(e);
+  }
+  // A band that ends at (or after) the last meeting runs on to today.
+  const bandEnd = (bd) => (M.length && t(bd.end) >= t(M[M.length - 1].d) ? Math.max(t(today), t(bd.end)) : t(bd.end));
+
+  // The x range actually drawn: the window, stretched right (at most 4 years) to show projections that belong to it.
+  function range() {
+    const [a, b] = view; let e = b;
+    ghosts.forEach((g) => {
+      const p = g.points || []; if (!p.length) return;
+      const f = t(p[0].d), l = t(p[p.length - 1].d);
+      if ((f >= a && f <= b) || (g.emphasis && f <= b && l >= a)) e = Math.max(e, Math.min(b + 4 * YEAR, l));
+    });
+    return [a, e];
+  }
+
+  // A ghost's polyline cut to [a, e], with interpolated end points where a segment crosses the edge.
+  function clipPts(g, a, e) {
+    const p = (g.points || []).map((q) => [t(q.d), +q.v]).filter((q) => isFinite(q[0]) && isFinite(q[1])).sort((x, y) => x[0] - y[0]);
+    const out = [];
+    for (let i = 0; i < p.length; i++) {
+      const [x, v] = p[i];
+      if (x >= a && x <= e) { out.push([x, v, true]); continue; }
+      const n = p[i + 1], pv = p[i - 1];
+      if (x < a && n && n[0] > a) out.push([a, v + (n[1] - v) * (a - x) / (n[0] - x), false]);
+      if (x > e && pv && pv[0] < e) out.push([e, pv[1] + (v - pv[1]) * (e - pv[0]) / (x - pv[0]), false]);
+    }
+    return out;
+  }
 
   function nearest(px) {
-    const W = svg.clientWidth, [a, b] = view;
+    const W = svg.clientWidth, [a, b] = range();
     const tt = a + (px - PAD_L) / (W - PAD_L - PAD_R) * (b - a);
     let best = -1, bd = Infinity;
-    M.forEach((m, i) => { const dd = Math.abs(t(m.d) - tt); if (t(m.d) >= a - 864e5 * 40 && t(m.d) <= b + 864e5 * 40 && dd < bd) { bd = dd; best = i; } });
+    M.forEach((m, i) => { const dd = Math.abs(t(m.d) - tt); if (t(m.d) >= a - DAY * 40 && t(m.d) <= b + DAY * 40 && dd < bd) { bd = dd; best = i; } });
     return best;
   }
 
@@ -64,9 +115,9 @@
     if (i < 0) return;
     const x = t(M[i].d);
     if (view && x >= view[0] && x <= view[1]) return;
-    const span = 3 * 365.25 * 864e5;
+    const span = 3 * YEAR;
     const end = Math.min(t(today), x + span / 2), start = end - span;
-    view = [Math.max(t(M[0].d) - 864e5 * 30, start), end]; viewName = null; drawBar();
+    view = [Math.max(t(M[0].d) - DAY * 30, start), end]; viewName = null; drawBar();
   }
 
   function drawBar() {
@@ -77,18 +128,38 @@
       b.onclick = () => { view = [t(p.start), t(p.end)]; viewName = p.label; drawBar(); draw(); };
       bar.appendChild(b);
     });
-    const h = document.createElement("span"); h.className = "hint"; h.textContent = "Drag or ← →"; bar.appendChild(h);
+    const h = document.createElement("span"); h.className = "hint";
+    if (legend) { h.className = "hint legend"; h.textContent = legend; h.title = legend; } else h.textContent = "Drag or ← →";
+    bar.appendChild(h);
+    fitLegend();
+  }
+
+  // The legend ellipsizes when it meets the presets; squeezed to a stub ("▒ th…") it says nothing, so it is dropped.
+  function fitLegend() {
+    const h = bar.querySelector(".legend"); if (!h) return;
+    h.style.display = "";
+    if (h.scrollWidth > h.clientWidth + 1 && h.clientWidth < 0.6 * h.scrollWidth) h.style.display = "none";
+  }
+
+  function ariaText() {
+    let s = BASE_ARIA;
+    if (bands.length) s += " Shaded bands mark " + bands.map((bd) => `${bd.label} (${fmtRange(bd.start, bd.end)})`).join(", ") + ".";
+    if (ghosts.length) s += " Dashed lines show what the Fed projected for rates in " + ghosts.map((g) => g.label + (g.emphasis ? " (highlighted)" : "")).join(", ") + ".";
+    return s;
   }
 
   function draw() {
     const W = svg.clientWidth || 800; if (!view || !M.length) return;
-    const [a, b] = view;
+    const [a, b] = range();
     const inView = M.filter((m) => t(m.d) >= a && t(m.d) <= b);
     const prevIdx = M.findIndex((m) => t(m.d) >= a);
     const pool = inView.concat(prevIdx > 0 ? [M[prevIdx - 1]] : []);
-    const top = Math.max(0.5, ...pool.map((m) => m.hi)) + 0.5;
+    const gl = ghosts.map((g) => ({ g, pts: clipPts(g, a, b) }));
+    const gv = [].concat(...gl.map((x) => x.pts.map((p) => p[1])));
+    const top = Math.max(0.5, ...pool.map((m) => m.hi), ...gv) + 0.5;
     const X = (tt) => PAD_L + (tt - a) / (b - a) * (W - PAD_L - PAD_R);
     const Y = (v) => PAD_T + (top - v) / top * (H - PAD_T - PAD_B);
+    const L = PAD_L, R = W - PAD_R;
     let s = "";
     // y grid + labels
     const step = top > 4 ? 1 : 0.5;
@@ -99,23 +170,76 @@
     for (let y = y0; y <= y1 + 1; y++) { const tt = Date.UTC(y, 0, 1); if (tt >= a && tt <= b && y % every === 0) s += `<text class="axis" x="${X(tt)}" y="${H - 5}" text-anchor="middle">${y}</text>`; }
     // range band + steps
     let band = "", flats = "", ups = "", downs = "";
+    const segs = [];  // drawn line segments, so overlay labels can avoid sitting on them
     for (let i = Math.max(0, prevIdx - 1); i < M.length; i++) {
       const m = M[i], x0 = Math.max(X(t(m.d)), PAD_L), nextT = i + 1 < M.length ? t(M[i + 1].d) : t(today);
       if (t(m.d) > b) break;
       const x1 = Math.min(X(nextT), W - PAD_R);
       if (x1 > PAD_L) {
         band += `<rect class="band" x="${x0}" width="${Math.max(0, x1 - x0)}" y="${Y(m.hi)}" height="${Math.max(1, Y(m.lo) - Y(m.hi))}"/>`;
-        flats += `M${x0} ${Y(m.hi)} H${x1} `;
+        flats += `M${x0} ${Y(m.hi)} H${x1} `; segs.push([x0, Y(m.hi), x1, Y(m.hi)]);
       }
       if (i > 0 && t(m.d) >= a && m.c !== 0) {
-        const xs = X(t(m.d)), pv = M[i - 1].hi;
+        const xs = X(t(m.d)), pv = M[i - 1].hi; segs.push([xs, Y(pv), xs, Y(m.hi)]);
         (m.c > 0 ? (ups += `M${xs} ${Y(pv)} V${Y(m.hi)} `) : (downs += `M${xs} ${Y(pv)} V${Y(m.hi)} `));
       }
     }
-    s += band + `<path class="flat" d="${flats}"/><path class="up" d="${ups}" stroke-linecap="round"/><path class="down" d="${downs}" stroke-linecap="round"/>`;
+    s += band;
+    // overlay 1: bands (translucent ink, behind the line)
+    hits = { bands: [], pts: [] };
+    let ob = "", obl = "", labEnd = -Infinity;
+    bands.slice().sort((p, q) => t(p.start) - t(q.start)).forEach((bd) => {
+      let x0 = X(t(bd.start)), x1 = X(bandEnd(bd));
+      if (!(x1 >= L - 1.5 && x0 <= R + 1.5)) return;
+      x0 = Math.max(x0, L); x1 = Math.min(x1, R);
+      if (x1 - x0 < 3) { const c = clamp((x0 + x1) / 2, L + 1.5, R - 1.5); x0 = c - 1.5; x1 = c + 1.5; }
+      const w = x1 - x0, cls = esc(bd.label);
+      ob += `<rect class="ovb" data-label="${cls}" x="${x0}" y="${PAD_T}" width="${w}" height="${H - PAD_B - PAD_T}"/>` +
+            `<line class="ovb-top" x1="${x0}" x2="${x1}" y1="${PAD_T + .5}" y2="${PAD_T + .5}"/>`;
+      const tw = String(bd.label).length * CH;
+      if (w >= tw + 10 && x0 + 5 >= labEnd + 8) { obl += `<text class="ovb-lbl" x="${x0 + 5}" y="${PAD_T + 15}">${cls}</text>`; labEnd = x0 + 5 + tw; }
+      hits.bands.push({ x0, x1, text: `${bd.label}: ${fmtRange(bd.start, bd.end)}` });
+    });
+    s += `<g class="overlay-bands">${ob}${obl}</g>`;
+    // "today" divider when the axis runs into the future
+    if (b > t(today) + 20 * DAY && t(today) >= a) s += `<line class="today" x1="${X(t(today))}" x2="${X(t(today))}" y1="${PAD_T}" y2="${H - PAD_B}"/>`;
+    // overlay 2: ghosts (projected paths), faint first, emphasized on top
+    let gs = "", gpts = "", glab = "";
+    const labs = [];
+    gl.slice().sort((p, q) => !!p.g.emphasis - !!q.g.emphasis).forEach(({ g, pts }) => {
+      if (pts.length < 1) return;
+      const xy = pts.map((p) => [X(p[0]), Y(p[1]), p[1], p[2]]);
+      gs += `<polyline class="gh${g.emphasis ? " em" : ""}" data-label="${esc(g.label)}" points="${xy.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")}"/>`;
+      for (let k = 1; k < xy.length; k++) segs.push([xy[k - 1][0], xy[k - 1][1], xy[k][0], xy[k][1]]);
+      xy.forEach((p) => { if (p[3]) hits.pts.push({ x: p[0], y: p[1], text: `${g.label}: ${pct(p[2])}`, em: !!g.emphasis }); });
+      if (g.emphasis) {
+        xy.forEach((p) => { if (p[3]) gpts += `<circle class="gh-pt" cx="${p[0]}" cy="${p[1]}" r="2.6"/>`; });
+        const last = xy.filter((p) => p[3]).pop();
+        if (last) {
+          const tw = String(g.label).length * CH;
+          // candidate spots around the last point; keep the one crossing the fewest drawn lines
+          const cands = [[7, 4], [-7 - tw, -8], [-7 - tw, 16], [7, -8], [7, 16], [-tw / 2, -10]].map(([dx, dy]) => {
+            const lx = clamp(last[0] + dx, L + 2, R - tw), ly = clamp(last[1] + dy, PAD_T + 13, H - PAD_B - 3);
+            let hit = 0;
+            segs.forEach(([x1, y1, x2, y2]) => {
+              const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3));
+              for (let k = 0; k <= n; k++) { const x = x1 + (x2 - x1) * k / n, y = y1 + (y2 - y1) * k / n; if (x > lx - 2 && x < lx + tw + 2 && y > ly - 12 && y < ly + 3) hit++; }
+            });
+            if (Math.abs(last[0] - (lx + tw / 2)) < tw / 2 + 4 && last[1] > ly - 14 && last[1] < ly + 6) hit += 50;  // never cover the point itself
+            return { lx, ly, hit };
+          });
+          const { lx, ly } = cands.reduce((p, q) => (q.hit < p.hit ? q : p));
+          if (!labs.some((q) => Math.abs(q[1] - ly) < 14 && lx < q[0] + q[2] + 6 && q[0] < lx + tw + 6)) {
+            glab += `<text class="gh-lbl" x="${lx}" y="${ly}">${esc(g.label)}</text>`; labs.push([lx, ly, tw]);
+          }
+        }
+      }
+    });
+    s += `<g class="overlay-ghosts">${gs}${gpts}${glab}</g>`;
+    s += `<path class="flat" d="${flats}"/><path class="up" d="${ups}" stroke-linecap="round"/><path class="down" d="${downs}" stroke-linecap="round"/>`;
     // ghost (hover) and selected marker
     s += `<g id="ghost" class="ghost"><line class="hair" y1="${PAD_T - 6}" y2="${H - PAD_B}" stroke-dasharray="2 3" opacity=".5"/><text class="glbl" y="${PAD_T - 10}"></text></g>`;
-    if (sel >= 0) {
+    if (sel >= 0 && t(M[sel].d) >= a && t(M[sel].d) <= b) {
       const m = M[sel], mx = X(t(m.d)), my = Y(m.hi);
       const col = m.c > 0 ? "#C8402A" : m.c < 0 ? "#2B5FAF" : "#141414";
       const lx = Math.min(Math.max(mx, PAD_L + 50), W - PAD_R - 50);
@@ -124,15 +248,24 @@
            `<text class="lbl" x="${lx}" y="${PAD_T - 10}" text-anchor="middle">${fmt(m.d)}</text>`;
     }
     svg.innerHTML = s;
-    svg.setAttribute("aria-valuetext", sel >= 0 ? fmt(M[sel].d) : "");
+    svg.setAttribute("aria-label", ariaText());
+    let vt = sel >= 0 ? fmt(M[sel].d) : "";
+    if (sel >= 0) { const st = t(M[sel].d), inb = bands.filter((bd) => st >= t(bd.start) && st <= bandEnd(bd)); if (inb.length) vt += ", during " + inb.map((bd) => bd.label).join(", "); }
+    svg.setAttribute("aria-valuetext", vt);
   }
 
-  function showGhost(i) {
+  function showGhost(i, px, py) {
     const g = document.getElementById("ghost"); if (!g || i < 0) return;
-    const W = svg.clientWidth, [a, b] = view, x = PAD_L + (t(M[i].d) - a) / (b - a) * (W - PAD_L - PAD_R);
+    const W = svg.clientWidth, [a, b] = range();
+    let x = PAD_L + (t(M[i].d) - a) / (b - a) * (W - PAD_L - PAD_R), text = `${fmt(M[i].d)} · ${M[i].lab}`;
+    let gp = null, gd = 10;
+    if (py != null) hits.pts.forEach((p) => { const d = Math.hypot(p.x - px, p.y - py) - (p.em ? 0.5 : 0); if (d < gd) { gd = d; gp = p; } });
+    if (gp) { x = gp.x; text = gp.text; }
+    else { const bh = hits.bands.find((h) => px >= h.x0 - 1 && px <= h.x1 + 1); if (bh) text = bh.text; }
     g.setAttribute("transform", `translate(${x},0)`);
-    const tx = g.querySelector("text"); tx.textContent = `${fmt(M[i].d)} · ${M[i].lab}`;
-    tx.setAttribute("text-anchor", x > W - 160 ? "end" : x < 160 ? "start" : "middle");
+    const tx = g.querySelector("text"); tx.textContent = text;
+    const tw = text.length * CH, left = clamp(x - tw / 2, 2, Math.max(2, W - 2 - tw));
+    tx.setAttribute("text-anchor", "start"); tx.setAttribute("x", left - x);
     g.classList.add("on");
   }
 
@@ -143,7 +276,7 @@
   }
 
   svg.addEventListener("pointerdown", (e) => { dragging = true; svg.setPointerCapture(e.pointerId); select(nearest(e.offsetX), false); });
-  svg.addEventListener("pointermove", (e) => { const i = nearest(e.offsetX); if (dragging) { if (i !== sel) select(i, false); } else showGhost(i); });
+  svg.addEventListener("pointermove", (e) => { const i = nearest(e.offsetX); if (dragging) { if (i !== sel) select(i, false); } else showGhost(i, e.offsetX, e.offsetY); });
   svg.addEventListener("pointerup", (e) => { if (dragging) { dragging = false; select(nearest(e.offsetX), true); } });
   svg.addEventListener("pointerleave", () => { const g = document.getElementById("ghost"); if (g) g.classList.remove("on"); });
   svg.addEventListener("keydown", (e) => {
@@ -156,16 +289,24 @@
     e.preventDefault(); select(i, false);
     clearTimeout(keyTimer); keyTimer = setTimeout(() => select(sel, true), 350);  // commit once the reader stops pressing
   });
-  new ResizeObserver(() => draw()).observe(svg);
+  new ResizeObserver(() => { fitLegend(); draw(); }).observe(svg);
 
   window.addEventListener("message", (ev) => {
     const d = ev.data; if (!d || d.type !== "streamlit:render") return;
     const args = d.args || {};
     if (!M.length) { M = args.meetings; presets = args.presets; today = args.today; }
+    bands = Array.isArray(args.bands) ? args.bands.filter((bd) => bd && bd.start && bd.end && t(bd.end) >= t(bd.start)) : [];
+    ghosts = Array.isArray(args.ghosts) ? args.ghosts.filter((g) => g && Array.isArray(g.points) && g.points.length) : [];
+    legend = args.legend ? String(args.legend) : null;
     if (args.selected !== lastArgsSel) {  // the app moved to another meeting (chip, ask bar): glide there
       lastArgsSel = args.selected;
       const i = M.findIndex((m) => m.d === args.selected);
       if (i >= 0) { sel = i; if (!view) { const p = presets.find((x) => x.label === args.default_preset); view = [t(p.start), t(p.end)]; viewName = p.label; } ensureVisible(i); }
+    }
+    const vk = args.view && args.view.start && args.view.end ? args.view.start + "|" + args.view.end : null;
+    if (vk !== lastViewKey) {  // the app asked for a window (e.g. to show its overlays); presets keep working afterwards
+      lastViewKey = vk;
+      if (vk) { view = [t(args.view.start), t(args.view.end)]; viewName = null; }
     }
     if (!view) { const p = presets.find((x) => x.label === args.default_preset) || presets[presets.length - 1]; view = [t(p.start), t(p.end)]; viewName = p.label; }
     drawBar(); draw(); setHeight(30 + H + 4);
