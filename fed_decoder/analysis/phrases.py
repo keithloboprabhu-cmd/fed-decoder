@@ -48,14 +48,29 @@ Method
 
 4. **Phrases.** ``phrase_history`` matches the normalized phrase as a whole token
    sequence inside each normalized policy sentence (so it is case-, punctuation- and
-   number-spelling-insensitive and word-boundary aware). ``notable_phrases`` takes all
-   1-4 word n-grams of policy text that are "informative" (no digits, no month names,
-   no leading/trailing stopword, internal stopwords limited to "of"/"and"), keeps
-   those with a run of >= 4 consecutive meetings, collapses each one into a longer
-   informative n-gram that carries (almost) all its uses, and ranks by
-   ``longest_run * concentration * log(N/n)^2``: phrases that held for a long, single
-   stretch and are rare across the archive (signature language) beat ever-present
-   vocabulary ("labor market") and one-off wording.
+   number-spelling-insensitive and word-boundary aware). Spans use the consecutive-
+   meeting rule above. ``after`` reads the target-range upper bound from ground truth.
+
+5. **Signature phrases.** ``notable_phrases`` takes all 1-4 word n-grams of policy
+   text, never crossing a comma/semicolon/dash/bracket, that are "informative" (no
+   digits, month names or number words like "percent"; no leading/trailing stopword;
+   internal stopwords limited to "of"/"and"). It keeps those with a run of >= 4
+   consecutive meetings (single words only if they recur in >= 3 separate eras),
+   folds each into a longer informative n-gram that carries >= 90% of its uses, and
+   ranks by::
+
+       L**0.75 * sqrt(L/n) * log(N/n)**2 * guidance**2 * log(1+distinct) * brevity
+
+   L = longest run, n = meetings used, N = archive size; ``guidance`` = share of uses
+   in sentences about the policy rate/stance (1.0) or inflation (0.6); ``distinct`` =
+   number of different sentences the phrase lived in (it survived rewording, so it
+   was a deliberate word choice rather than a fragment of one frozen sentence);
+   brevity favours 1-3 words. Near-duplicates (nested and sharing >= 80% of meetings)
+   are shown once. This surfaces forward-guidance language ("considerable time",
+   "extended period", "exceptionally low", "gradual increases") but is a heuristic:
+   single words used across many sentence types ("transitory", "measured") rank low,
+   and "patient" never held 4 meetings in a row (longest run 3), so use
+   ``phrase_history`` / ``min_run`` for those.
 
 Known limitations: a sentence that is split or merged between meetings shows as
 ``edited``/``new`` even if every word survived; ``first_seen`` needs an exact key match,
@@ -102,8 +117,24 @@ much must no nor not now of off on once only or other our out over own same shal
 some such than that the their them then there these they this those through to too under until
 up upon very was we were what when where whether which while who whom why will with would you
 your per via within without toward towards amid among around since also yet
+across afterwards almost alone along already although always another anyone anything back became
+become becomes becoming beforehand behind beside besides beyond cannot due either else elsewhere
+enough etc even ever every everything except first former full get give go hence however indeed
+keep last latter least less made many meanwhile moreover mostly move namely neither never
+nevertheless next none nothing often one others otherwise part perhaps put rather see seem seemed
+seems several show side something sometimes still take therefore thereby though thus together two
+three well whereas whole
 """.split())
+# Sentences that talk about the policy rate / stance (weight 1) or inflation (weight 0.6):
+# signature phrases live in forward guidance and in the inflation characterization.
+_GUIDANCE = re.compile(
+    r"federal funds rate|target range|policy accommodation|accommodative|firming|stance of monetary policy"
+    r"|normaliz|remov"
+)
+INFLATION_WEIGHT = 0.6
+ERA_GAP = 4  # runs separated by fewer than this many absent scheduled meetings form one era
 _INTERNAL_OK = frozenset({"of", "and"})
+_NUMERIC_WORDS = frozenset({"percent", "percentage", "point", "points", "basis", "bps", "billion", "trillion", "million"})
 _MONTHS = frozenset("january february march april may june july august september october november december".split())
 
 _DASHES = dict.fromkeys(map(ord, "‐‑‒–—―−"), "-")
@@ -125,7 +156,8 @@ _VOTE_RE = re.compile(
 )
 _NAME_LIST = re.compile(r"(?:[A-Z]\.\s[A-Z][a-z]+(?:,\s(?:Jr|Sr)\.)?[;,]\s.*){3}")
 _BOILER_RE = re.compile(
-    r"discount rate|board of governors|federal reserve board approved|boards? of directors of"
+    r"discount rate|board of governors (\w+ )?(approved|also decided|voted)|federal reserve board approved"
+    r"|boards? of directors of|in taking (this|the discount rate) action"
     r"|website|\bfollowing websites?\b|\bpdf\b|frequently asked questions|\bfaqs?\b|return to text"
     r"|implementation note|media inquiries|for (immediate )?release|release date|press release"
     r"|more information (can|may|about|regarding)|further details on these arrangements"
@@ -171,8 +203,8 @@ def _sentences(text: str) -> list[str]:
 
 
 def _classify(sentence: str, paragraph_kind: str | None) -> str:
-    if paragraph_kind == "vote":
-        return "vote"
+    if paragraph_kind in ("vote", "boilerplate"):
+        return paragraph_kind
     if _VOTE_RE.search(sentence) or _NAME_LIST.search(sentence):
         return "vote"
     if _BOILER_RE.search(sentence):
@@ -194,7 +226,7 @@ def _informative(gram: tuple[str, ...]) -> bool:
     if gram[0] in STOPWORDS or gram[-1] in STOPWORDS:
         return False
     for w in gram:
-        if w[0].isdigit() or w in _MONTHS:
+        if w[0].isdigit() or w in _MONTHS or w in _NUMERIC_WORDS:
             return False
         if len(w) < 2:
             return False
@@ -274,7 +306,8 @@ def _parse(text: str) -> list[_Sent]:
     for para in text.split("\n"):
         if not para.strip():
             continue
-        pkind: str | None = None
+        # footnote paragraphs ("1. The Open Market Desk will ... Return to text")
+        pkind: str | None = "boilerplate" if re.match(r"^\s*\d{1,2}\.\s", para) else None
         for j, s in enumerate(_sentences(para)):
             kind = _classify(s, pkind)
             if j == 0 and kind == "vote":
@@ -488,17 +521,45 @@ def phrase_history(phrase: str) -> dict:
 
 
 # --------------------------------------------------------------------------- 3. notable phrases
-@lru_cache(maxsize=1)
-def _notable() -> tuple[dict, ...]:
+def _eras(runs: list[tuple[int, int, int]]) -> list[tuple[int, int, int]]:
+    a = _archive()
+    out: list[tuple[int, int, int]] = []
+    for s, e, k in runs:
+        if out and a.sched_prefix[s] - a.sched_prefix[out[-1][1] + 1] < ERA_GAP:
+            out[-1] = (out[-1][0], e, out[-1][2] + k)
+        else:
+            out.append((s, e, k))
+    return out
+
+
+def _contexts(g: tuple[str, ...], present: list[int]) -> tuple[float, int]:
+    """(guidance share, number of distinct sentences) over the phrase's policy uses."""
+    a = _archive()
+    pat = f" {' '.join(g)} "
+    total, weight, keys = 0, 0.0, set()
+    for i in present:
+        for s in a.stmts[i].sents:
+            if s.kind == "policy" and pat in f" {s.key} ":
+                total += 1
+                keys.add(s.key)
+                weight += 1.0 if _GUIDANCE.search(s.key) else (INFLATION_WEIGHT if "inflation" in s.toks else 0.0)
+    return (weight / total if total else 0.0), len(keys)
+
+
+@lru_cache(maxsize=8)
+def _notable(min_run: int = MIN_RUN) -> tuple[dict, ...]:
     a = _archive()
     N = len(a.stmts)
     cand: dict[tuple[str, ...], tuple[list[int], list[tuple[int, int, int]]]] = {}
     for g, present in a.gram_index.items():
-        if len(present) < MIN_RUN or not _informative(g):
+        if len(present) < min_run or not _informative(g):
             continue
         runs = _runs(present)
-        if max(r[2] for r in runs) >= MIN_RUN:
-            cand[g] = (present, runs)
+        if max(r[2] for r in runs) < min_run:
+            continue
+        if len(g) == 1 and len(_eras(runs)) < 3:
+            continue  # single words only when the Fed kept coming back to them
+        cand[g] = (present, runs)
 
     # Collapse a phrase into a longer informative one that carries >= 90% of its uses.
     by_len = sorted(cand, key=len, reverse=True)
@@ -508,27 +569,30 @@ def _notable() -> tuple[dict, ...]:
         for big in by_len:
             if len(big) <= len(g):
                 break
-            if big in absorbed or not _contains(big, g):
-                continue
-            if len(cand[big][0]) >= 0.9 * n:
+            if big not in absorbed and _contains(big, g) and len(cand[big][0]) >= 0.9 * n:
                 absorbed.add(g)
                 break
 
+    brevity = (0.0, 1.0, 1.0, 0.6, 0.4)
     scored = []
     for g, (present, runs) in cand.items():
         if g in absorbed:
             continue
         n = len(present)
         L = max(r[2] for r in runs)
-        score = L * (L / n) * math.log(N / n) ** 2
-        scored.append((score, g, present, runs))
+        guidance, distinct = _contexts(g, present)
+        score = (L ** 0.75 * (L / n) ** 0.5 * math.log(N / n) ** 2 * guidance ** 2
+                 * math.log(1 + distinct) * brevity[len(g)])
+        if score > 0:
+            scored.append((score, g, present, runs))
     scored.sort(key=lambda x: (-x[0], x[1]))
 
     chosen: list[dict] = []
     picked: list[tuple[tuple[str, ...], set[int]]] = []
     for score, g, present, runs in scored:
         ps = set(present)
-        if any((_contains(h, g) or _contains(g, h)) and len(ps & hs) >= 0.8 * min(len(ps), len(hs)) for h, hs in picked):
+        if any((_contains(h, g) or _contains(g, h)) and len(ps & hs) >= 0.8 * min(len(ps), len(hs))
+               for h, hs in picked):
             continue
         picked.append((g, ps))
         last = present[-1]
@@ -541,25 +605,42 @@ def _notable() -> tuple[dict, ...]:
             "still_in_use": _next_scheduled(last) is None,
             "score": round(score, 2),
         })
-        if len(chosen) >= 100:
+        if len(chosen) >= 200:
             break
     return tuple(chosen)
 
 
-def notable_phrases(limit: int = 12) -> list[dict]:
-    """The Fed's signature phrases: informative 1-4 word n-grams that held for >= 4
-    consecutive meetings, ranked by long single runs that are rare in the archive.
+def notable_phrases(limit: int = 12, min_run: int = MIN_RUN) -> list[dict]:
+    """The Fed's signature phrases, discovered automatically (see module docstring).
 
     Each item: phrase, spans [{start, end, n_meetings}], first, last, n_meetings,
-    still_in_use, score.
+    still_in_use (in the latest scheduled statement), score.
     """
-    return [{**d, "spans": [dict(s) for s in d["spans"]]} for d in _notable()[: max(0, int(limit))]]
+    return [{**d, "spans": [dict(s) for s in d["spans"]]} for d in _notable(max(1, int(min_run)))[: max(0, int(limit))]]
 
 
-def _dedupe_longest(grams: set[tuple[str, ...]], cap: int, order: dict[tuple[str, ...], int]) -> list[str]:
+def _run_len(g: tuple[str, ...], i: int) -> int:
+    """Length of the phrase's run (consecutive-meeting rule) that contains statement i."""
+    for s, e, k in _runs(_archive().gram_index.get(g, [])):
+        if s <= i <= e:
+            return k
+    return 0
+
+
+def _dedupe_ranked(grams: set[tuple[str, ...]], cap: int, at: int, order: dict[tuple[str, ...], int]) -> list[str]:
+    """Most salient first (length of the run it starts/ends x rarity in the archive),
+    then longest, then text order; a phrase nested in (or containing) a chosen one is
+    skipped."""
+    a = _archive()
+    N = len(a.stmts)
+
+    def salience(g: tuple[str, ...]) -> float:  # long-lived but rare in the archive
+        return _run_len(g, at) * math.log(N / max(1, len(a.gram_index.get(g, ()))))
+
+    ranked = sorted(grams, key=lambda g: (-salience(g), -len(g), order.get(g, 0), g))
     out: list[tuple[str, ...]] = []
-    for g in sorted(grams, key=lambda g: (-len(g), order.get(g, 0), g)):
-        if any(_contains(h, g) for h in out):
+    for g in ranked:
+        if any(_contains(h, g) or _contains(g, h) for h in out):
             continue
         out.append(g)
         if len(out) >= cap:
@@ -588,14 +669,16 @@ def _changed(i: int, cap: int) -> tuple[tuple[str, ...], tuple[str, ...]]:
     union = set().union(*(a.stmts[j].grams for j in a.chain[i]))
     ref_i = a.chain[i][0] if not st.scheduled else a.chain[i][-1]
     ref = {g for g in a.stmts[ref_i].grams if _informative(g)}
-    entered = _dedupe_longest(cur - union, cap, _order(st))
-    dropped = _dedupe_longest(ref - st.grams, cap, _order(a.stmts[ref_i]))
+    entered = _dedupe_ranked(cur - union, cap, i, _order(st))
+    dropped = _dedupe_ranked(ref - st.grams, cap, ref_i, _order(a.stmts[ref_i]))
     return tuple(entered), tuple(dropped)
 
 
 def phrases_changed_at(meeting_date, cap: int = 8) -> dict:
-    """Informative n-grams that entered (in this statement, absent from the previous one)
-    and dropped (in the previous one, absent now), longest first, deduped, capped."""
+    """Informative n-grams (same filters as ``notable_phrases``) that entered (in this
+    statement, absent from the previous one) and dropped (in the previous statement,
+    absent now). Ordered by how long the phrase went on to last (entered) or had lasted
+    (dropped) times its rarity in the archive, then longest first; nested duplicates removed; at most ``cap`` each."""
     i = _idx(meeting_date)
     a = _archive()
     entered, dropped = _changed(i, cap)

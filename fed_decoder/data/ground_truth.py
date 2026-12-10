@@ -2,7 +2,10 @@
 
 - Decision and target range come from FRED target series (DFEDTAR before
   2008-12-16, DFEDTARL/DFEDTARU after), comparing the day before the
-  statement with two days after. This is independent of the statement text.
+  statement with two days after. This is independent of the statement text,
+  except on meeting day itself: FRED's series changes the day after a meeting, so
+  until that observation exists the decision is read from the statement's own
+  "decided to raise/lower/maintain ... to X to Y percent" sentence.
 - Votes and dissenters are parsed from the statement's voting paragraph
   (reported since March 2002). Known edge cases can be corrected in
   data/ground_truth_overrides.csv.
@@ -40,6 +43,8 @@ def target_series(fred: pd.DataFrame) -> pd.DataFrame:
     mask = idx >= RANGE_START
     out.loc[mask, "low"] = lo[mask]
     out.loc[mask, "high"] = hi[mask]
+    # Last day FRED actually reported the target (other series can run later; the rest is forward-filled).
+    out.attrs["last_observed"] = w["DFEDTARU"].dropna().index.max()
     return out
 
 
@@ -117,8 +122,44 @@ def parse_votes(text: str) -> dict:
     return res
 
 
-def rate_decision(targets: pd.DataFrame, meeting: pd.Timestamp) -> dict:
+_FRAC = {"1/4": 0.25, "1/2": 0.5, "3/4": 0.75}
+_RATE = r"(\d+(?:\.\d+)?)?(?:-?(1/4|1/2|3/4))?"
+
+
+def _pct(whole: str | None, frac: str | None) -> float | None:
+    if not whole and not frac:
+        return None
+    return float(whole or 0) + _FRAC.get(frac or "", 0.0)
+
+
+def decision_from_text(text: str, before: pd.Series) -> dict | None:
+    """The decision as the statement itself words it. Used only on and just after meeting day,
+    before FRED's target series (which changes the day AFTER a meeting) has caught up."""
+    t = re.sub(r"\s+", " ", text.replace("‑", "-").replace("–", "-"))
+    m = re.search(r"decided to (raise|increase|lower|reduce|maintain|keep)\b[^.]*?target range for the federal funds rate[^.]*?"
+                  r"(?:to|at) " + _RATE + r" to " + _RATE + r" percent", t, re.I)
+    if not m:
+        return None
+    lo, hi = _pct(m.group(2), m.group(3)), _pct(m.group(4), m.group(5))
+    if lo is None or hi is None or not (0 <= lo < hi <= 25):
+        return None
+    change = round((hi - float(before["high"])) * 100)
+    verb = m.group(1).lower()
+    stated = "hike" if verb in ("raise", "increase") else "cut" if verb in ("lower", "reduce") else "hold"
+    direction = "hike" if change > 0 else "cut" if change < 0 else "hold"
+    if stated != direction:  # the words and the numbers disagree: don't guess
+        return None
+    return {"direction": direction, "change_bps": int(change), "target_low": lo, "target_high": hi,
+            "prev_low": float(before["low"]), "prev_high": float(before["high"])}
+
+
+def rate_decision(targets: pd.DataFrame, meeting: pd.Timestamp, text: str | None = None) -> dict:
     before = targets.loc[meeting - timedelta(days=1)]
+    if text and targets.attrs.get("last_observed", targets.index.max()) < meeting + timedelta(days=1):
+        # FRED has no observation after the meeting yet, so it cannot show a change. Read the statement.
+        from_text = decision_from_text(text, before)
+        if from_text:
+            return from_text
     after = targets.loc[min(meeting + timedelta(days=2), targets.index.max())]
     change = round((after["high"] - before["high"]) * 100)
     direction = "hike" if change > 0 else "cut" if change < 0 else "hold"
@@ -137,7 +178,7 @@ def build(statements: pd.DataFrame, fred: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for _, r in statements.iterrows():
         d = pd.Timestamp(r["meeting_date"])
-        row = {"meeting_date": d, **rate_decision(targets, d), **parse_votes(r["statement_text"])}
+        row = {"meeting_date": d, **rate_decision(targets, d, r["statement_text"]), **parse_votes(r["statement_text"])}
         rows.append(row)
     gt = pd.DataFrame(rows)
     ov_path = config.DATA_DIR / "ground_truth_overrides.csv"
