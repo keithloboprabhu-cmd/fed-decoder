@@ -1,0 +1,1019 @@
+<title>Fed Decoder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Fed Decoder holds the Federal Reserve to its own record. Search every FOMC policy statement since 2000 for a phrase and see when it appeared against the rate path, read any statement line by line with the age of each sentence, compare the Fed's rate projections with what happened, and work out what the Fed's moves have cost or earned you. Everything is computed in your browser; nothing you type leaves the page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Public+Sans:ital,wght@0,400..700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap">
+<style>
+:root{
+  --paper:#EDF2EA; --sheet:#F8FAF5; --ink:#14261C; --ink-2:#435749; --ink-3:#5C6F62;
+  --rule:#C9D6C8; --rule-strong:#9DB09E;
+  --accent:#1F5A3A; --accent-hover:#16442B; --on-accent:#F8FAF5; --accent-soft:#D8E6D9;
+  --marker:#F5E46E; --marker-ink:#14261C;
+  --hike:#A63F2A; --cut:#1E4F8F; --hold:#6E8575;
+  --band:rgba(20,38,28,.09); --range-band:rgba(110,133,117,.17);
+  --logo-chip:transparent; --focus:#1F5A3A;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0C1510; --sheet:#13201A; --ink:#E3ECE1; --ink-2:#AEBFB0; --ink-3:#90A394;
+    --rule:#26382D; --rule-strong:#3F5647;
+    --accent:#8BD0A4; --accent-hover:#ABE2BF; --on-accent:#0C1510; --accent-soft:#1B3426;
+    --marker:#5C5118; --marker-ink:#FFF5C8;
+    --hike:#EE8C73; --cut:#8DB3EE; --hold:#829A8A;
+    --band:rgba(227,236,225,.1); --range-band:rgba(130,154,138,.2);
+    --logo-chip:#E3ECE1; --focus:#8BD0A4;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0C1510; --sheet:#13201A; --ink:#E3ECE1; --ink-2:#AEBFB0; --ink-3:#90A394;
+  --rule:#26382D; --rule-strong:#3F5647;
+  --accent:#8BD0A4; --accent-hover:#ABE2BF; --on-accent:#0C1510; --accent-soft:#1B3426;
+  --marker:#5C5118; --marker-ink:#FFF5C8;
+  --hike:#EE8C73; --cut:#8DB3EE; --hold:#829A8A;
+  --band:rgba(227,236,225,.1); --range-band:rgba(130,154,138,.2);
+  --logo-chip:#E3ECE1; --focus:#8BD0A4;
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);overflow-x:hidden}
+.page{
+  background:var(--paper);color:var(--ink);
+  font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:17px;line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:0 48px;
+  overflow-x:clip;
+}
+.col{max-width:1120px;margin:0 auto}
+.num,.page table,.page input,.page select,.page output{font-variant-numeric:tabular-nums}
+.fed{font-family:"Source Serif 4","Source Serif Pro",Georgia,"Times New Roman",serif}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:2px}
+button{font:inherit;color:inherit}
+
+/* Top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px;border-bottom:1px solid var(--rule)}
+.brand{display:inline-flex;align-items:center;background:var(--logo-chip);padding:5px 8px;margin-left:-8px;border-radius:4px;line-height:0}
+.brand img{height:28px;width:auto;display:block}
+.top nav{display:flex;gap:4px 20px;flex-wrap:wrap;justify-content:flex-end}
+.top nav a{color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;padding:4px 0;border-bottom:2px solid transparent}
+@media (max-width:440px){.brand img{height:24px}.top nav{gap:4px 14px}.top nav a{font-size:14px}}
+.top nav a:hover{border-bottom-color:var(--accent);color:var(--accent)}
+
+/* Display type */
+.display{font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;font-optical-sizing:auto}
+h1.ask,.ask{
+  font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;font-optical-sizing:auto;
+  font-weight:800;font-size:clamp(2.05rem, .55rem + 6vw, 5.4rem);line-height:1.02;letter-spacing:-.035em;
+  margin:0;max-width:15ch;
+}
+.ask .qwrap{display:inline-block;white-space:nowrap;max-width:100%}
+.ask input{
+  font:inherit;letter-spacing:inherit;color:var(--accent);background:transparent;
+  border:0;border-bottom:.075em solid var(--accent);border-radius:0;padding:0 .02em;margin:0;
+  max-width:calc(100% - .45em);min-width:2ch;caret-color:var(--accent);
+  line-height:1.02;vertical-align:baseline;
+}
+.ask input::placeholder{color:var(--ink-3);opacity:1}
+.ask input:focus{outline:none;background:var(--accent-soft);border-bottom-color:var(--ink)}
+.ask input:focus-visible{outline:none}
+.measure{position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0}
+.kicker{color:var(--ink-2);margin:56px 0 18px;font-size:16px;max-width:52ch}
+.try{margin:26px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;font-size:15px;color:var(--ink-2)}
+.try span{margin-right:-4px}
+.chip{background:none;border:0;padding:2px 0;color:var(--accent);cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule-strong);text-underline-offset:4px;text-decoration-thickness:1px}
+.chip:hover{text-decoration-color:var(--accent)}
+.chip[aria-pressed="true"]{color:var(--ink);font-weight:650;text-decoration:none}
+.answer{font-size:clamp(1.2rem, 1rem + .9vw, 1.6rem);line-height:1.38;font-weight:500;max-width:44ch;margin:40px 0 0}
+.answer b{font-weight:700}
+
+/* Chart frames */
+.chart-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin:44px 0 10px}
+.seg{display:inline-flex;border:1px solid var(--rule-strong);border-radius:5px;overflow:hidden;background:var(--sheet)}
+.seg button{background:none;border:0;padding:7px 14px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink);border-left:1px solid var(--rule-strong)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.seg button:focus-visible{outline-offset:-3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink-2);margin:0;padding:0;list-style:none}
+.legend li{display:inline-flex;align-items:center;gap:7px}
+.sw{display:inline-block;width:14px;height:14px;flex:none}
+.sw-line{height:3px;width:16px}
+.sw-hold{background:var(--hold)}
+.sw-hike,.sw-cut{width:3px;height:14px}
+.sw-hike{background:var(--hike)} .sw-cut{background:var(--cut)}
+.sw-band{background:var(--band);border:1px solid var(--rule-strong)}
+.sw-dash{height:0;width:18px;border-top:2px dashed var(--accent)}
+.sw-faint{height:0;width:18px;border-top:1.5px dashed var(--rule-strong)}
+.sw-act{height:3px;width:18px;background:var(--ink)}
+.chartbox{position:relative;margin-top:8px;touch-action:pan-y}
+.chartbox:focus-visible{outline:3px solid var(--focus);outline-offset:6px}
+.chartbox svg{display:block;width:100%;overflow:visible}
+.ax{fill:var(--ink-3);font-size:12.5px;font-family:"Public Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.grid{stroke:var(--rule);stroke-width:1}
+.base{stroke:var(--rule-strong);stroke-width:1}
+.l-hold{stroke:var(--hold);stroke-width:2.25;fill:none}
+.l-hike{stroke:var(--hike);stroke-width:3;fill:none}
+.l-cut{stroke:var(--cut);stroke-width:3;fill:none}
+.f-range{fill:var(--range-band)}
+.pband{fill:var(--band)}
+.pcap{fill:var(--ink-2)}
+.pband.grow,.pcap.grow{transform-box:fill-box;transform-origin:left center;animation:grow .25s ease-out both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion: reduce){.pband.grow,.pcap.grow{animation:none}}
+.hair{stroke:var(--ink);stroke-width:1;opacity:.55}
+.seldot{fill:var(--paper);stroke:var(--accent);stroke-width:2.5}
+.selline{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3}
+.readout{position:absolute;top:0;pointer-events:none;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:4px;padding:6px 10px;font-size:13.5px;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}
+.readout b{display:block;font-weight:650}
+.up{color:var(--hike)} .down{color:var(--cut)} .flat{color:var(--ink-2)}
+.chart-note{font-size:14px;color:var(--ink-2);margin:12px 0 0}
+
+/* Quotes */
+.words{margin-top:56px;display:grid;gap:28px 48px;grid-template-columns:1fr}
+@media (min-width:860px){.words{grid-template-columns:1fr 1fr}}
+.words h3{grid-column:1/-1;margin:0}
+.quote{margin:0}
+.quote figcaption{font-size:14px;color:var(--ink-2);margin-bottom:8px}
+.quote figcaption b{color:var(--ink);font-weight:650}
+.quote blockquote{margin:0;padding-left:18px;border-left:2px solid var(--rule-strong);font-size:clamp(1.08rem, 1rem + .35vw, 1.28rem);line-height:1.55}
+mark{background:var(--marker);color:var(--marker-ink);padding:.04em .14em;margin:0 -.04em;border-radius:.18em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* Sections */
+section{padding-block:72px 8px}
+section + section{border-top:1px solid var(--rule);margin-top:80px}
+#words{padding-top:0}
+h2{font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;font-optical-sizing:auto;font-weight:750;font-size:clamp(1.85rem, 1rem + 2.7vw, 3rem);line-height:1.04;letter-spacing:-.025em;margin:0;max-width:22ch}
+h3{font-size:18px;font-weight:650;line-height:1.3;margin:0 0 12px;letter-spacing:-.005em}
+.lede{color:var(--ink-2);max-width:60ch;margin:16px 0 0}
+@media (max-width:640px){section{padding-block:52px 4px} section + section{margin-top:56px} .page{font-size:16px}}
+
+/* Section 2 */
+.picker{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:32px}
+@media (max-width:640px){.picker{display:grid;grid-template-columns:1fr 1fr}.picker .select{grid-column:1/-1;grid-row:1;width:100%}}
+.btn{background:var(--sheet);border:1px solid var(--rule-strong);border-radius:5px;padding:8px 14px;font-size:15px;font-weight:500;cursor:pointer;color:var(--ink)}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.select{appearance:none;-webkit-appearance:none;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:5px;padding:8px 36px 8px 12px;font:inherit;font-size:15px;color:var(--ink);min-width:0;max-width:100%;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 50%),linear-gradient(135deg,var(--ink-2) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.visually-hidden{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.verdict{font-size:clamp(1.25rem, 1rem + 1vw, 1.7rem);font-weight:600;line-height:1.3;margin:28px 0 0;max-width:40ch;letter-spacing:-.01em}
+.stmt-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:40px 56px;margin-top:32px}
+@media (min-width:960px){.stmt-grid{grid-template-columns:minmax(0,1fr) 280px}}
+.sents{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.sent{display:grid;grid-template-columns:10.5rem minmax(0,1fr);gap:6px 28px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.age{font-size:13.5px;color:var(--ink-2);line-height:1.35;padding-top:4px}
+.age b{display:block;color:var(--ink);font-weight:650}
+.age .is-new{color:var(--accent)}
+.tick{display:block;position:relative;width:100px;height:2px;background:var(--rule);margin-top:8px;border-radius:1px}
+.tick i{position:absolute;left:0;top:-1px;height:4px;background:var(--ink-2);border-radius:1px}
+.sent .fed{font-size:clamp(1.03rem, .98rem + .25vw, 1.15rem);line-height:1.58;margin:0}
+@media (max-width:640px){.sent{grid-template-columns:1fr;gap:6px}.age{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.age b{display:inline}.tick{margin-top:0;align-self:center}}
+del{text-decoration:line-through;text-decoration-thickness:1px;color:var(--ink-2);opacity:.75}
+ins{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+details.house{margin-top:20px;border-top:1px solid var(--rule)}
+details.house summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:15px;color:var(--ink);list-style-position:inside}
+details.house summary:hover{color:var(--accent)}
+details.house .sents{border-top:0}
+.side h3{font-size:16px;margin:0 0 4px}
+.side p{font-size:14px;color:var(--ink-2);margin:0 0 12px}
+.side .group + .group{margin-top:28px}
+.plist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.pbtn{background:var(--sheet);border:1px solid var(--rule-strong);border-radius:4px;padding:4px 10px;font-size:15px;cursor:pointer;color:var(--ink);text-align:left}
+.pbtn:hover{border-color:var(--accent);color:var(--accent)}
+.pbtn.dropped{color:var(--ink-2);text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:var(--ink-3)}
+.pbtn.dropped:hover{color:var(--accent)}
+.none{font-size:14px;color:var(--ink-2)}
+
+/* Section 3 */
+.scrub{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:12px 14px;margin-top:36px}
+.scrub output{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-weight:750;font-size:28px;letter-spacing:-.02em;min-width:5.2ch}
+.scrub label{font-size:14px;color:var(--ink-2);grid-column:1/-1}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
+@media (max-width:640px){.scrub{grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px}.scrub output{grid-column:1/-1}}
+.l-actual{stroke:var(--ink);stroke-width:2.75;fill:none;stroke-linejoin:round}
+.l-vint{stroke:var(--rule-strong);stroke-width:1.25;fill:none;stroke-dasharray:4 4}
+.l-vsel{stroke:var(--accent);stroke-width:2.5;fill:none;stroke-dasharray:7 5}
+.v-pt{fill:var(--paper);stroke:var(--accent);stroke-width:2}
+.v-act{fill:var(--ink)}
+.v-miss{stroke:var(--ink-2);stroke-width:1;stroke-dasharray:1 3}
+.v-label{fill:var(--accent);font-size:13px;font-weight:650;font-family:"Public Sans",sans-serif}
+.today-l{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 3}
+.today-t{fill:var(--ink-3);font-size:12.5px;font-family:"Public Sans",sans-serif}
+.tests{display:grid;grid-template-columns:minmax(0,1fr);gap:56px 64px;margin-top:64px}
+@media (min-width:980px){.tests{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.tests > div > h3{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-weight:700;font-size:clamp(1.35rem,1.1rem + .8vw,1.7rem);letter-spacing:-.015em;line-height:1.15;margin:0 0 8px;padding-top:16px;border-top:2px solid var(--ink)}
+.tests .sub{color:var(--ink-2);font-size:15px;margin:0 0 20px;max-width:52ch}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.plain{border-collapse:collapse;width:100%;font-size:15px;min-width:440px}
+table.plain tbody th{white-space:nowrap}
+table.plain th,table.plain td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:bottom}
+table.plain th:first-child,table.plain td:first-child{text-align:left;padding-left:0}
+table.plain thead th{font-size:13px;font-weight:600;color:var(--ink-2);line-height:1.3;border-bottom:1.5px solid var(--ink)}
+table.plain td.better{font-weight:650}
+.foot{font-size:14px;color:var(--ink-2);margin:14px 0 0}
+.bars{display:grid;gap:14px}
+.bar-row .lab{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-bottom:5px}
+.bar-row .lab span:last-child{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.bar-row .lab b{color:var(--ink)}
+.track{height:14px;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:3px;overflow:hidden}
+.fill{height:100%;background:var(--accent)}
+.fill.base{background:var(--ink-3)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px}
+.split h4{font-size:15px;font-weight:600;margin:0 0 10px}
+.split .bars{gap:10px}
+.split .bar-row .lab{font-size:14px}
+.track.sm{height:9px}
+@media (max-width:520px){.split{grid-template-columns:1fr}}
+.calib{margin-top:28px}
+.calib h4,.misses h4{font-size:15px;font-weight:600;margin:0 0 4px}
+.calib p.sub2,.misses p.sub2{font-size:14px;color:var(--ink-2);margin:0 0 10px}
+.cal-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:baseline;font-size:14px;padding:8px 0 6px;border-bottom:1px solid var(--rule)}
+.cal-row .cal-track{grid-column:1/-1}
+.cal-row:first-of-type{border-top:1px solid var(--rule)}
+.cal-row .t2{color:var(--ink-2);text-align:right;font-variant-numeric:tabular-nums}
+.cal-track{position:relative;height:16px;margin-top:4px}
+.cal-track::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:var(--rule)}
+.cal-said,.cal-got{position:absolute;top:0;width:2px;height:16px;margin-left:-1px}
+.cal-said{background:var(--ink-3)}
+.cal-got{width:12px;height:12px;top:2px;margin-left:-6px;border-radius:50%;background:var(--accent)}
+.misses{margin-top:28px}
+.misses ul{list-style:none;margin:0;padding:0}
+.misses li{font-size:15px;padding:7px 0;border-bottom:1px solid var(--rule)}
+.misses li:first-child{border-top:1px solid var(--rule)}
+.misses li b{font-weight:650}
+.call{margin-top:64px;padding-top:16px;border-top:2px solid var(--ink)}
+.call h3{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-weight:700;font-size:clamp(1.35rem,1.1rem + .8vw,1.7rem);letter-spacing:-.015em;line-height:1.15;margin:0 0 8px}
+.odds{display:flex;max-width:760px;height:36px;border-radius:4px;overflow:hidden;margin-top:20px;border:1px solid var(--rule-strong);background:var(--sheet)}
+.odds div{height:100%}
+.o-hold{background:var(--hold)} .o-hike{background:var(--hike)} .o-cut{background:var(--cut)}
+.odds-key{display:flex;flex-wrap:wrap;gap:6px 28px;margin:12px 0 0;padding:0;list-style:none;font-size:16px}
+.odds-key li{display:inline-flex;align-items:center;gap:8px}
+.odds-key b{font-variant-numeric:tabular-nums}
+
+/* Section 4 */
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px 24px;margin-top:36px;max-width:1000px;align-items:end}
+.field{display:flex;flex-direction:column;height:100%}
+.field label{flex:1;align-items:flex-end}
+.field label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;font-weight:600;margin-bottom:6px;line-height:1.3}
+.field label .ex{font-weight:400;font-size:13px;color:var(--ink-2);font-style:italic;white-space:nowrap}
+.money{position:relative}
+.money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink-2);font-size:18px;pointer-events:none}
+.money input{width:100%;font:inherit;font-size:19px;padding:10px 12px 10px 28px;border:1px solid var(--rule-strong);border-radius:5px;background:var(--sheet);color:var(--ink);min-height:48px}
+.money input:focus{outline:3px solid var(--focus);outline-offset:1px;border-color:var(--accent)}
+.money input.is-ex{color:var(--ink-2)}
+.check{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:600;min-height:48px;cursor:pointer}
+.check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+.privacy{font-size:14px;color:var(--ink-2);margin:16px 0 0}
+fieldset.when{border:0;padding:0;margin:28px 0 0;min-width:0}
+fieldset.when legend{font-size:15px;font-weight:600;padding:0;margin-bottom:8px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills label{position:relative;cursor:pointer}
+.pills input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pills span{display:inline-block;padding:7px 14px;border:1px solid var(--rule-strong);border-radius:999px;font-size:15px;font-weight:500;background:var(--sheet)}
+.pills input:checked + span{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.pills input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
+.billhead{font-size:clamp(1.25rem, 1rem + 1vw, 1.75rem);line-height:1.38;font-weight:500;max-width:46ch;margin:44px 0 0;letter-spacing:-.005em}
+.billhead b{font-weight:700}
+.netline{font-size:17px;color:var(--ink-2);margin:12px 0 0;max-width:60ch}
+.netline b{color:var(--ink)}
+.lines{margin:24px 0 0;padding:0;list-style:none;max-width:640px}
+.lines li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.lines li:first-child{border-top:1px solid var(--rule)}
+.lines .amt{font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.lines .why{grid-column:1/-1;color:var(--ink-2);font-size:14px;margin-top:-2px}
+.ledger-wrap{margin-top:44px;max-width:920px}
+.ledger-wrap h3{margin-bottom:6px}
+.ledger-box{overflow:auto;max-height:520px;border:1px solid var(--rule-strong);border-radius:4px;background:var(--sheet);margin-top:14px}
+table.ledger{border-collapse:separate;border-spacing:0;width:100%;min-width:600px;font-size:15px}
+@media (max-width:640px){table.ledger th,table.ledger td{padding:8px 10px}table.ledger{font-size:14px}}
+table.ledger th,table.ledger td{padding:8px 14px;text-align:right;border-bottom:1px solid var(--rule);border-left:1px solid var(--rule);white-space:nowrap}
+table.ledger th:first-child,table.ledger td:first-child{text-align:left;border-left:0}
+table.ledger td:nth-child(2),table.ledger th:nth-child(2){border-right:1px solid var(--rule-strong)}
+table.ledger td:last-child,table.ledger th:last-child{border-left:3px double var(--rule-strong)}
+table.ledger thead th{position:sticky;top:0;background:var(--sheet);font-size:13px;font-weight:600;color:var(--ink-2);line-height:1.3;white-space:normal;vertical-align:bottom;border-bottom:2px solid var(--ink);z-index:1}
+table.ledger tbody tr:nth-child(5n) td{border-bottom-color:var(--rule-strong)}
+table.ledger tfoot td{font-weight:700;background:var(--sheet);border-bottom:0;position:sticky;z-index:1}
+table.ledger tfoot tr:first-child td{bottom:41px}
+table.ledger tfoot tr:last-child td{bottom:0}
+table.ledger tfoot tr:first-child td{border-top:3px double var(--ink)}
+table.ledger tfoot tr + tr td{border-top:1px solid var(--rule)}
+table.ledger tfoot td:first-child{font-weight:600}
+.assume{margin:18px 0 0;padding-left:20px;font-size:14px;color:var(--ink-2);max-width:72ch}
+.assume li{margin:3px 0}
+.next{margin-top:44px;max-width:720px}
+.next ul{list-style:none;margin:10px 0 0;padding:0}
+.next li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.next li:first-child{border-top:1px solid var(--rule)}
+.next li .amt{font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.next li.ev{font-weight:600}
+
+footer{margin-top:96px;padding-top:24px;border-top:1px solid var(--rule);font-size:14px;color:var(--ink-2);display:grid;gap:6px}
+footer p{margin:0}
+footer ul{margin:0 0 6px;padding:0;list-style:none}
+.err{color:var(--hike);font-weight:600}
+.nw{white-space:nowrap}
+</style>
+
+<div class="page">
+<div class="col">
+  <header class="top">
+    <a class="brand" href="#words" aria-label="Fed Decoder, back to top"><img src="logo.png" alt="Fed Decoder" width="152" height="28"></a>
+    <nav aria-label="Sections">
+      <a href="#words">Words</a>
+      <a href="#projections">Projections</a>
+      <a href="#bill">Your bill</a>
+    </nav>
+  </header>
+
+  <main>
+  <section id="words" aria-labelledby="ask-h">
+    <p class="kicker" id="kicker">Every Federal Reserve policy statement since 2000, searchable, and set against what the Fed did with rates.</p>
+    <h1 class="ask" id="ask-h">When did the Fed say <span class="qwrap"><label for="q" class="visually-hidden">Phrase to search for</label><input id="q" type="text" value="transitory" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="a word" enterkeyhint="search">?</span></h1>
+    <span class="measure ask" id="measure" aria-hidden="true"></span>
+    <div class="try" id="try"><span>Try</span></div>
+    <p class="answer" id="answer" aria-live="polite"></p>
+
+    <div class="chart-head">
+      <div class="seg" role="group" aria-label="Date range" id="ranges">
+        <button type="button" data-r="all" aria-pressed="true">All</button>
+        <button type="button" data-r="gfc" aria-pressed="false">2008–2015</button>
+        <button type="button" data-r="now" aria-pressed="false">2020–now</button>
+      </div>
+      <ul class="legend" id="stair-legend">
+        <li><span class="sw sw-line sw-hold"></span>Held</li>
+        <li><span class="sw sw-hike"></span>Raised</li>
+        <li><span class="sw sw-cut"></span>Cut</li>
+        <li><span class="sw sw-band"></span><span id="band-legend">Statements that used the phrase</span></li>
+      </ul>
+    </div>
+    <div class="chartbox" id="stair" tabindex="0" role="group" aria-roledescription="chart" aria-describedby="stair-help">
+      <div class="readout" id="readout" hidden></div>
+    </div>
+    <p class="chart-note" id="stair-help">Upper end of the Fed's target rate at each of 228 meetings. Click a meeting, or focus the chart and use the arrow keys, to read that statement below.</p>
+
+    <div class="words" id="quotes">
+      <h3>In the Fed's words</h3>
+      <figure class="quote" id="q-first"><figcaption></figcaption><blockquote class="fed"></blockquote></figure>
+      <figure class="quote" id="q-last"><figcaption></figcaption><blockquote class="fed"></blockquote></figure>
+    </div>
+  </section>
+
+  <section id="statement" aria-labelledby="st-h">
+    <h2 id="st-h">One statement, line by line</h2>
+    <p class="lede">Each sentence carries its age: new at this meeting, reworded, or carried over unchanged. The longer the line beside it, the longer it has stood.</p>
+    <div class="picker">
+      <button type="button" class="btn" id="m-prev">Earlier meeting</button>
+      <label for="m-sel" class="visually-hidden">Meeting date</label>
+      <select id="m-sel" class="select"></select>
+      <button type="button" class="btn" id="m-next">Later meeting</button>
+    </div>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <div class="stmt-grid">
+      <div>
+        <ol class="sents" id="sents"></ol>
+        <details class="house" id="house"><summary id="house-sum">Votes and housekeeping</summary><ol class="sents" id="house-list"></ol></details>
+      </div>
+      <aside class="side" aria-label="Phrases that changed at this meeting">
+        <div class="group">
+          <h3>Phrases that entered</h3>
+          <p>Pick one to trace it on the chart above.</p>
+          <ul class="plist" id="entered"></ul>
+        </div>
+        <div class="group">
+          <h3>Phrases that dropped</h3>
+          <ul class="plist" id="dropped"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="projections" aria-labelledby="pr-h">
+    <h2 id="pr-h">What the Fed projected, and what happened</h2>
+    <p class="lede">Four times a year, officials publish where they expect rates to be at the end of this year and the next few. Each dashed line is one of those sets of projections, using the median official. The solid line is what happened.</p>
+    <div class="scrub">
+      <label for="v-range">Projections published in</label>
+      <output id="v-out" for="v-range"></output>
+      <button type="button" class="btn" id="v-prev">Earlier</button>
+      <input type="range" id="v-range" min="0" max="43" step="1">
+      <button type="button" class="btn" id="v-next">Later</button>
+    </div>
+    <ul class="legend" style="margin-top:18px">
+      <li><span class="sw sw-act"></span>Actual rate (middle of the target range)</li>
+      <li><span class="sw sw-dash"></span><span id="vleg">Selected projections</span></li>
+      <li><span class="sw sw-faint"></span>Other projections</li>
+    </ul>
+    <div class="chartbox" id="dots"></div>
+    <p class="answer" id="v-fact" aria-live="polite"></p>
+
+    <div class="tests">
+      <div>
+        <h3>How far off were the Fed's projections?</h3>
+        <p class="sub" id="err-sub">December projections only. Misses are in percentage points, compared with simply assuming rates would stay where they were.</p>
+        <div class="scroll"><table class="plain" id="err-table"><thead><tr><th scope="col">Looking ahead</th><th scope="col">Years scored</th><th scope="col">Average miss</th><th scope="col">Assuming no change</th><th scope="col">Within ¼ point</th></tr></thead><tbody></tbody></table></div>
+        <p class="foot" id="err-foot"></p>
+        <div class="misses">
+          <h4>Biggest misses</h4>
+          <p class="sub2">The worst December projection at each distance.</p>
+          <ul id="fed-misses"></ul>
+        </div>
+      </div>
+      <div>
+        <h3>Our own forecast, same test</h3>
+        <p class="sub" id="fc-sub"></p>
+        <div class="bars" id="fc-bars"></div>
+        <div class="split" id="fc-split"></div>
+        <div class="calib">
+          <h4>When it said a number, did it come true that often?</h4>
+          <p class="sub2">Bar: what it said, on average. Dot: how often that call came true.</p>
+          <div id="calib"></div>
+        </div>
+        <div class="misses">
+          <h4>Most recent misses</h4>
+          <p class="sub2" id="miss-sub"></p>
+          <ul id="misses"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="call">
+      <h3 id="call-h">Our call for the next meeting</h3>
+      <p class="sub" id="call-sub" style="color:var(--ink-2);margin:0;max-width:60ch"></p>
+      <div class="odds" id="odds" role="img"></div>
+      <ul class="odds-key" id="odds-key"></ul>
+    </div>
+  </section>
+
+  <section id="bill" aria-labelledby="bill-h">
+    <h2 id="bill-h">Your Fed bill</h2>
+    <p class="lede">When the Fed moves, card and credit-line rates follow, and so, more slowly, do savings rates. Put in your own balances to see both sides.</p>
+    <div class="inputs">
+      <div class="field"><label for="b-card">Credit card balance <span class="ex" data-ex="b-card">example</span></label><div class="money"><span>$</span><input id="b-card" type="text" inputmode="numeric" value="5,000" class="is-ex"></div></div>
+      <div class="field"><label for="b-debt">Other variable-rate debt, like a home equity line <span class="ex" data-ex="b-debt">example</span></label><div class="money"><span>$</span><input id="b-debt" type="text" inputmode="numeric" value="0" class="is-ex"></div></div>
+      <div class="field"><label for="b-sav">Savings in a high-yield account <span class="ex" data-ex="b-sav">example</span></label><div class="money"><span>$</span><input id="b-sav" type="text" inputmode="numeric" value="10,000" class="is-ex"></div></div>
+      <label class="check"><input type="checkbox" id="b-mort"><span>I have a fixed-rate mortgage</span></label>
+    </div>
+    <p class="privacy">Nothing you type leaves this page.</p>
+    <fieldset class="when">
+      <legend>Count from</legend>
+      <div class="pills" id="pills"></div>
+    </fieldset>
+    <p class="billhead" id="billhead" aria-live="polite"></p>
+    <p class="netline" id="netline"></p>
+    <ul class="lines" id="lines"></ul>
+
+    <div class="ledger-wrap">
+      <h3>Every move, entered in the ledger</h3>
+      <p class="sub" style="color:var(--ink-2);margin:0;font-size:15px">Monthly figures are the change compared with your starting date. The last column keeps a running tally.</p>
+      <div class="ledger-box" tabindex="0" role="region" aria-label="Ledger of rate changes and their monthly effect">
+        <table class="ledger" id="ledger">
+          <thead><tr><th scope="col">Meeting</th><th scope="col">Move, points</th><th scope="col">Borrowing cost, per month</th><th scope="col">Savings interest, per month</th><th scope="col">Running net, per month</th></tr></thead>
+          <tbody></tbody><tfoot></tfoot>
+        </table>
+      </div>
+      <ul class="assume">
+        <li>Balances are held constant the whole time.</li>
+        <li>Card and credit-line rates are assumed to follow the Fed one for one, right away.</li>
+        <li>Savings rates are assumed to pass on 60% of each move throughout. That overstates the early months of the 2022 increases, when banks passed on less.</li>
+        <li>This is arithmetic, not advice.</li>
+      </ul>
+    </div>
+
+    <div class="next">
+      <h3 id="next-h">At the next meeting</h3>
+      <ul id="next-list"></ul>
+    </div>
+  </section>
+  </main>
+
+  <footer id="foot"></footer>
+</div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DAY = 864e5;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const P = iso => { const [y,m,d] = iso.split('-').map(Number); return {y,m,d}; };
+const T = iso => { const p = P(iso); return Date.UTC(p.y, p.m-1, p.d); };
+const longDate = iso => { const p = P(iso); return `${MONTHS[p.m-1]} ${p.d}, ${p.y}`; };
+const shortDate = iso => { const p = P(iso); return `${MON[p.m-1]} ${p.d}, ${p.y}`; };
+const monthYear = iso => { const p = P(iso); return `${MONTHS[p.m-1]} ${p.y}`; };
+const isoOf = ms => new Date(ms).toISOString().slice(0,10);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct2 = x => x.toFixed(2);
+const range = m => m.lo === m.hi ? `${pct2(m.hi)}%` : `${pct2(m.lo)}–${pct2(m.hi)}%`;
+const pts = x => { const v = Math.round(Math.abs(x)*100)/100; return `${v} ${v === 1 ? 'point' : 'points'}`; };
+const pctR = x => `${Math.round(x*100)}%`;
+const usd0 = x => '$' + Math.round(Math.abs(x)).toLocaleString('en-US');
+const usd2 = x => '$' + Math.abs(x).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+const signed2 = x => (Math.abs(x) < 0.005 ? '$0.00' : (x > 0 ? '+' : '−') + usd2(x));
+const nw = s => `<span class="nw">${s}</span>`;
+const MINUS = '−';
+const svgEl = (w, h, label, inner) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(label)}">${inner}</svg>`;
+
+let D, M, N, S = { q: 'transitory', range: 'all', sel: 0, vint: 0, start: 'y2022' };
+let search = { ok: false, hits: [], runs: [], sentIdx: [] };
+
+fetch('data.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(init)
+  .catch(e => { $('#answer').innerHTML = `<span class="err">The record could not be loaded (${esc(e.message)}).</span>`; });
+
+function init(data) {
+  D = data; M = D.meetings; N = M.length;
+  S.sel = N - 1;
+  $('#kicker').textContent = `Every Federal Reserve policy statement since ${monthYear(M[0].d)}, ${N} of them, searchable and set against what the Fed did with rates.`;
+  initWords(); initStatement(); initProjections(); initBill(); initFooter();
+  let rz; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { renderStair(false); renderDots(); sizeInput(); }); }).observe($('.col'));
+  if (document.fonts) document.fonts.ready.then(() => { sizeInput(); renderStair(false); renderDots(); });
+  selfCheck();
+}
+
+/* ---------------- 1. Words ---------------- */
+function normQ(q) { return q.trim().replace(/\s+/g, ' ').toLowerCase(); }
+function makeRe(q, flags) {
+  const src = q.split(' ').map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]")).join('\\s+');
+  return new RegExp((/^\w/.test(q) ? '\\b' : '') + src + (/\w$/.test(q) ? '\\b' : ''), flags);
+}
+function runSearch(raw) {
+  const q = normQ(raw);
+  S.q = q;
+  if (q.length < 3) { search = { ok: false, q, hits: [], runs: [], sentIdx: [] }; return; }
+  const re = makeRe(q, 'i');
+  const sentIdx = M.map(m => m.s.findIndex(s => s.k === 'policy' && re.test(s.t)));
+  const hits = []; sentIdx.forEach((v, i) => { if (v >= 0) hits.push(i); });
+  const runs = [];
+  hits.forEach(i => { const r = runs[runs.length-1]; if (r && r[1] === i - 1) r[1] = i; else runs.push([i, i]); });
+  search = { ok: true, q, hits, runs, sentIdx };
+}
+function hl(text, re) {
+  let out = '', last = 0;
+  text.replace(re, (m0, off) => { out += esc(text.slice(last, off)) + '<mark>' + esc(m0) + '</mark>'; last = off + m0.length; return m0; });
+  return out + esc(text.slice(last));
+}
+function rateAt(iso) { let r = null; for (const m of M) { if (m.d <= iso) r = m; else break; } return r; }
+function renderAnswer() {
+  const a = $('#answer'), q = search.q;
+  const qs = esc(q);
+  $('#band-legend').textContent = search.ok && search.hits.length ? `Statements that said “${q}”` : 'Statements that used the phrase';
+  if (!search.ok) { a.textContent = 'Type at least three letters to search the statements.'; $('#quotes').hidden = true; return; }
+  const h = search.hits;
+  if (!h.length) { a.innerHTML = `The Fed has never said “${qs}” in a statement.`; $('#quotes').hidden = true; return; }
+  const first = M[h[0]], last = M[h[h.length-1]];
+  let s;
+  if (h.length === 1) s = `In <b>1 of ${N}</b> statements, in ${monthYear(first.d)}.`;
+  else if (h[h.length-1] === N - 1) s = `In <b>${h.length} of ${N}</b> statements, first in ${monthYear(first.d)} and still there in the latest, ${monthYear(last.d)}.`;
+  else s = `In <b>${h.length} of ${N}</b> statements, first in ${monthYear(first.d)} and last in ${monthYear(last.d)}.`;
+  const lastRun = search.runs[search.runs.length-1];
+  if (lastRun[1] < N - 1) {
+    const base = M[lastRun[1] + 1], bp = P(base.d);
+    const target = `${bp.y + 1}-${String(bp.m).padStart(2,'0')}-${String(bp.d).padStart(2,'0')}`;
+    if (target <= M[N-1].d) {
+      const diff = rateAt(target).hi - base.hi;
+      s += Math.abs(diff) < 1e-9 ? ' A year after the Fed dropped it, rates were unchanged.'
+        : ` A year after the Fed dropped it, rates were <b>${pts(diff)} ${diff > 0 ? 'higher' : 'lower'}</b>.`;
+    }
+  }
+  a.innerHTML = s;
+  // quotes
+  const re = makeRe(q, 'gi');
+  const fill = (el, i, cap) => {
+    const sent = M[i].s[search.sentIdx[i]].t;
+    el.querySelector('figcaption').innerHTML = `${cap}, <b>${longDate(M[i].d)}</b>`;
+    el.querySelector('blockquote').innerHTML = hl(sent, re);
+  };
+  $('#quotes').hidden = false;
+  if (h.length === 1) { fill($('#q-first'), h[0], 'The only time'); $('#q-last').hidden = true; }
+  else { fill($('#q-first'), h[0], 'First used'); fill($('#q-last'), h[h.length-1], 'Most recently'); $('#q-last').hidden = false; }
+}
+function sizeInput() {
+  const inp = $('#q'), meas = $('#measure');
+  meas.textContent = inp.value || inp.placeholder;
+  inp.style.width = Math.ceil(meas.getBoundingClientRect().width + 6) + 'px';
+}
+function setQuery(v, scroll) {
+  const inp = $('#q'); inp.value = v; sizeInput(); update(true);
+  if (scroll) $('#words').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+}
+function update(animate) { runSearch($('#q').value); renderAnswer(); renderStair(animate); markChips(); }
+function markChips() { document.querySelectorAll('#try .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === search.q))); }
+function initWords() {
+  const seen = new Set(), list = [];
+  [...D.phrases.famous, ...D.phrases.notable].forEach(p => { if (!seen.has(p.phrase) && p.phrase !== 'maximum employment') { seen.add(p.phrase); list.push(p.phrase); } });
+  const pick = ['transitory','extended period','considerable period','patient','measured','exceptionally low','ongoing increases','gradual increases','considerable time'];
+  const chosen = pick.filter(p => seen.has(p));
+  list.forEach(p => { if (chosen.length < 9 && !chosen.includes(p)) chosen.push(p); });
+  const tr = $('#try');
+  chosen.forEach(p => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.p = p; b.textContent = p; b.addEventListener('click', () => setQuery(p, false)); tr.appendChild(b); });
+  let t;
+  const inp = $('#q');
+  inp.addEventListener('input', () => { sizeInput(); clearTimeout(t); t = setTimeout(() => update(true), 150); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(t); update(true); } });
+  document.querySelectorAll('#ranges button').forEach(b => b.addEventListener('click', () => {
+    S.range = b.dataset.r;
+    document.querySelectorAll('#ranges button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderStair(false);
+  }));
+  sizeInput();
+  update(true);
+  const box = $('#stair');
+  box.addEventListener('keydown', e => {
+    let i = S.sel;
+    if (e.key === 'ArrowLeft') i--; else if (e.key === 'ArrowRight') i++;
+    else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = N - 1;
+    else return;
+    e.preventDefault(); i = Math.max(0, Math.min(N - 1, i));
+    selectMeeting(i); showReadout(i);
+  });
+  box.addEventListener('blur', () => hideReadout());
+}
+
+let stairGeo = null;
+function stairDomain() {
+  const end = T(D.next_meeting.d);
+  if (S.range === 'gfc') return [T('2007-07-01'), T('2016-01-01')];
+  if (S.range === 'now') return [T('2020-01-01'), end];
+  return [T('2000-01-01'), end];
+}
+function renderStair(animate) {
+  if (!M) return;
+  const box = $('#stair');
+  const W = Math.max(280, box.clientWidth), small = W < 640;
+  const H = small ? 280 : 400;
+  const m = { l: small ? 34 : 42, r: 8, t: 14, b: 30 };
+  const [x0, x1] = stairDomain();
+  const segEnd = i => i < N - 1 ? T(M[i+1].d) : T(D.next_meeting.d);
+  const vis = M.filter((mm, i) => segEnd(i) >= x0 && T(mm.d) <= x1);
+  const ymax = Math.max(1, Math.ceil(Math.max(...vis.map(v => v.hi)) + 0.2));
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const x = tv => m.l + (tv - x0) / (x1 - x0) * pw;
+  const y = v => m.t + ph - v / ymax * ph;
+  const ystep = ph / ymax < 26 ? 2 : 1;
+  let g = '';
+  for (let v = 0; v <= ymax; v += ystep) {
+    g += `<line class="${v === 0 ? 'base' : 'grid'}" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>`;
+    g += `<text class="ax" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`;
+  }
+  const y0 = P(isoOf(x0)).y, y1 = P(isoOf(x1)).y;
+  const yrs = y1 - y0 + 1, perYr = pw / ((x1 - x0) / (365.25 * DAY));
+  const step = [1, 2, 4, 5, 10].find(s => perYr * s >= (small ? 46 : 54)) || 10;
+  for (let yr = Math.ceil(y0 / step) * step; yr <= y1; yr += step) {
+    const xv = x(Date.UTC(yr, 0, 1));
+    if (xv < m.l - 1 || xv > W - m.r + 1) continue;
+    g += `<line class="grid" x1="${xv}" x2="${xv}" y1="${m.t + ph}" y2="${m.t + ph + 5}"/>`;
+    g += `<text class="ax" x="${xv}" y="${H - 8}" text-anchor="middle">${yr}</text>`;
+  }
+  let bands = '';
+  const cls = 'pband' + (animate && !reduceMotion.matches ? ' grow' : '');
+  search.runs.forEach(([a, b]) => {
+    const xa = x(T(M[a].d)), xb = x(segEnd(b));
+    bands += `<rect class="${cls}" x="${xa}" y="${m.t}" width="${Math.max(2, xb - xa)}" height="${ph}"/><rect class="${cls.replace('pband','pcap')}" x="${xa}" y="${m.t}" width="${Math.max(2, xb - xa)}" height="3"/>`;
+  });
+  let rangeP = '', holdP = '', hikeP = '', cutP = '';
+  M.forEach((mm, i) => {
+    const a = x(T(mm.d)), b = x(segEnd(i));
+    if (mm.lo < mm.hi) rangeP += `M${a} ${y(mm.hi)}H${b}V${y(mm.lo)}H${a}Z`;
+    holdP += `M${a} ${y(mm.hi)}H${b}`;
+    const prev = i ? M[i-1].hi : mm.hi - mm.bps / 100;
+    if (Math.abs(prev - mm.hi) > 1e-9) {
+      const seg = `M${a} ${y(prev)}V${y(mm.hi)}`;
+      if (mm.hi > prev) hikeP += seg; else cutP += seg;
+    }
+  });
+  const inner = `<defs><clipPath id="clipS"><rect x="${m.l}" y="${m.t - 4}" width="${pw}" height="${ph + 8}"/></clipPath></defs>
+    ${g}<g clip-path="url(#clipS)">${bands}<path class="f-range" d="${rangeP}"/><path class="l-hold" d="${holdP}"/><path class="l-hike" d="${hikeP}"/><path class="l-cut" d="${cutP}"/>
+    <line class="hair" id="hair" y1="${m.t}" y2="${m.t + ph}" visibility="hidden"/>
+    <g id="selg"></g></g>
+    <rect id="hit" x="${m.l}" y="0" width="${pw}" height="${H}" style="fill:none;pointer-events:all;cursor:crosshair"/>`;
+  const label = `Step chart of the Fed's target rate, ${y0} to ${y1}. ` + (search.ok && search.hits.length
+    ? `Shaded: ${search.runs.length} ${search.runs.length === 1 ? 'stretch' : 'stretches'} of statements that said “${search.q}”, ${search.hits.length} statements in all.`
+    : 'No statements shaded.');
+  const old = box.querySelector('svg'); if (old) old.remove();
+  box.insertAdjacentHTML('afterbegin', svgEl(W, H, label, inner));
+  box.setAttribute('aria-label', label);
+  stairGeo = { x, y, x0, x1, m, W, H };
+  drawSel();
+  const hit = box.querySelector('#hit');
+  const idxAt = ev => {
+    const r = box.querySelector('svg').getBoundingClientRect();
+    const tv = x0 + (ev.clientX - r.left - m.l) / pw * (x1 - x0);
+    let k = 0; for (let i = 0; i < N; i++) { if (T(M[i].d) <= tv) k = i; else break; }
+    return k;
+  };
+  hit.addEventListener('pointermove', ev => showReadout(idxAt(ev)));
+  hit.addEventListener('pointerleave', hideReadout);
+  hit.addEventListener('click', ev => { const i = idxAt(ev); selectMeeting(i); showReadout(i); });
+}
+function drawSel() {
+  if (!stairGeo) return;
+  const { x, y, m } = stairGeo, mm = M[S.sel], xv = x(T(mm.d));
+  $('#selg').innerHTML = `<line class="selline" x1="${xv}" x2="${xv}" y1="${m.t}" y2="${y(mm.hi)}"/><circle class="seldot" cx="${xv}" cy="${y(mm.hi)}" r="5.5"/>`;
+}
+function moveWords(mm) {
+  if (mm.bps > 0) return `<span class="up">Raised ${pts(mm.bps / 100)}</span>`;
+  if (mm.bps < 0) return `<span class="down">Cut ${pts(mm.bps / 100)}</span>`;
+  return `<span class="flat">Held</span>`;
+}
+function showReadout(i) {
+  if (!stairGeo) return;
+  const { x, m, W } = stairGeo, mm = M[i], xv = x(T(mm.d));
+  const hair = $('#hair');
+  if (xv < m.l || xv > W - m.r) { hideReadout(); return; }
+  hair.setAttribute('x1', xv); hair.setAttribute('x2', xv); hair.setAttribute('visibility', 'visible');
+  const ro = $('#readout');
+  ro.innerHTML = `<b>${longDate(mm.d)}</b>${range(mm)}<br>${moveWords(mm)}${search.ok && search.sentIdx[i] >= 0 ? `<br><span class="flat">Said “${esc(search.q)}”</span>` : ''}`;
+  ro.hidden = false;
+  const w = ro.offsetWidth;
+  let left = xv + 12; if (left + w > W) left = xv - 12 - w; if (left < 0) left = 0;
+  ro.style.left = left + 'px'; ro.style.top = (m.t + 4) + 'px';
+}
+function hideReadout() { const h = $('#hair'); if (h) h.setAttribute('visibility', 'hidden'); $('#readout').hidden = true; }
+
+/* ---------------- 2. One statement ---------------- */
+let maxN = 1;
+function initStatement() {
+  M.forEach(m => m.s.forEach(s => { if (s.n > maxN) maxN = s.n; }));
+  const sel = $('#m-sel');
+  sel.innerHTML = M.map((m, i) => ({ m, i })).reverse().map(({ m, i }) => {
+    const mv = m.bps > 0 ? `raised ${(m.bps/100).toFixed(2)}` : m.bps < 0 ? `cut ${(-m.bps/100).toFixed(2)}` : 'held';
+    return `<option value="${i}">${shortDate(m.d)} (${mv})</option>`;
+  }).join('');
+  sel.addEventListener('change', () => selectMeeting(+sel.value));
+  $('#m-prev').addEventListener('click', () => selectMeeting(Math.max(0, S.sel - 1)));
+  $('#m-next').addEventListener('click', () => selectMeeting(Math.min(N - 1, S.sel + 1)));
+  renderStatement();
+}
+function selectMeeting(i) { S.sel = i; drawSel(); renderStatement(); }
+function lastName(n) { const parts = n.trim().split(/\s+/); let l = parts[parts.length - 1]; if (/^(jr\.?|sr\.?|ii|iii)$/i.test(l) && parts.length > 1) l = parts[parts.length - 2].replace(/,$/, ''); return l; }
+function joinNames(a) { return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+function verdictOf(m) {
+  let v = `${longDate(m.d)}. `;
+  const rg = nw(range(m));
+  v += m.bps > 0 ? `Raised to ${rg}.` : m.bps < 0 ? `Cut to ${rg}.` : `Held at ${rg}.`;
+  if (m.vf != null) {
+    v += ` ${nw(`Vote ${m.vf}–${m.va || 0}`)}`;
+    if (m.va && m.dis && m.dis.length) v += `, ${esc(joinNames(m.dis.map(lastName)))} against`;
+    v += '.';
+  }
+  return v;
+}
+function wordDiff(a, b) {
+  const A = a.split(/\s+/), B = b.split(/\s+/), n = A.length, k = B.length;
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(k + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = k - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i+1][j+1] + 1 : Math.max(L[i+1][j], L[i][j+1]);
+  const ops = []; let i = 0, j = 0;
+  const push = (op, w) => { const l = ops[ops.length - 1]; if (l && l[0] === op) l[1].push(w); else ops.push([op, [w]]); };
+  while (i < n && j < k) { if (A[i] === B[j]) { push('=', A[i]); i++; j++; } else if (L[i+1][j] >= L[i][j+1]) push('-', A[i++]); else push('+', B[j++]); }
+  while (i < n) push('-', A[i++]); while (j < k) push('+', B[j++]);
+  return ops.map(([op, ws]) => { const t = esc(ws.join(' ')); return op === '=' ? t : op === '-' ? `<del>${t}</del>` : `<ins>${t}</ins>`; }).join(' ');
+}
+function ageOf(s) {
+  if (s.st === 'new') return `<b class="is-new">New</b>`;
+  if (s.st === 'edited') return `<b>Reworded</b>`;
+  return `<b>${s.n} ${s.n === 1 ? 'meeting' : 'meetings'}</b>since ${monthYear(s.since)}`;
+}
+function sentHTML(s) {
+  const w = 4 + Math.round(96 * Math.log(Math.max(1, s.n)) / Math.log(maxN));
+  const body = s.st === 'edited' && s.prev ? wordDiff(s.prev, s.t) : esc(s.t);
+  const sr = s.st === 'edited' && s.prev ? '<span class="visually-hidden">Struck words were removed, underlined words added. </span>' : '';
+  return `<li class="sent"><div class="age">${ageOf(s)}<span class="tick" aria-hidden="true"><i style="width:${w}px"></i></span></div><p class="fed">${sr}${body}</p></li>`;
+}
+function renderStatement() {
+  const m = M[S.sel];
+  $('#m-sel').value = String(S.sel);
+  $('#m-prev').disabled = S.sel === 0; $('#m-next').disabled = S.sel === N - 1;
+  $('#verdict').innerHTML = verdictOf(m);
+  const pol = m.s.filter(s => s.k === 'policy'), oth = m.s.filter(s => s.k !== 'policy');
+  $('#sents').innerHTML = pol.map(sentHTML).join('');
+  $('#house-list').innerHTML = oth.map(sentHTML).join('');
+  $('#house').hidden = !oth.length;
+  $('#house-sum').textContent = `Votes and housekeeping (${oth.length} ${oth.length === 1 ? 'sentence' : 'sentences'})`;
+  const plist = (arr, cls) => arr.length ? arr.map(p => `<li><button type="button" class="pbtn ${cls}" data-p="${esc(p)}" aria-label="Search the record for ${esc(p)}">${esc(p)}</button></li>`).join('') : `<li class="none">None at this meeting.</li>`;
+  $('#entered').innerHTML = plist(m.entered || [], '');
+  $('#dropped').innerHTML = plist(m.dropped || [], 'dropped');
+}
+document.addEventListener('click', e => { const b = e.target.closest('.pbtn'); if (b) setQuery(b.dataset.p, true); });
+
+/* ---------------- 3. Projections ---------------- */
+function midAt(iso) { const r = rateAt(iso); return r ? (r.lo + r.hi) / 2 : null; }
+function initProjections() {
+  const V = D.dots.vintages, r = $('#v-range');
+  r.max = V.length - 1;
+  S.vint = Math.max(0, V.findIndex(v => v.label === 'Dec 2021'));
+  r.value = S.vint;
+  r.addEventListener('input', () => { S.vint = +r.value; renderDots(); });
+  $('#v-prev').addEventListener('click', () => { S.vint = Math.max(0, S.vint - 1); r.value = S.vint; renderDots(); });
+  $('#v-next').addEventListener('click', () => { S.vint = Math.min(V.length - 1, S.vint + 1); r.value = S.vint; renderDots(); });
+  renderDots(); renderErrors(); renderForecast();
+}
+function renderDots() {
+  if (!D) return;
+  const V = D.dots.vintages, v = V[S.vint], box = $('#dots');
+  $('#v-out').textContent = v.label;
+  $('#v-range').setAttribute('aria-valuetext', `Projections from ${monthYear(v.asof)}`);
+  $('#v-prev').disabled = S.vint === 0; $('#v-next').disabled = S.vint === V.length - 1;
+  $('#vleg').textContent = `Projections from ${v.label}`;
+  const W = Math.max(280, box.clientWidth), small = W < 640, H = small ? 280 : 380;
+  const m = { l: small ? 34 : 42, r: small ? 18 : 16, t: 18, b: 30 };
+  const x0 = T('2015-01-01');
+  const lastYear = Math.max(...V.flatMap(vv => vv.points.map(p => p.year)));
+  const x1 = Date.UTC(lastYear + 1, 0, 1);
+  const allY = [...V.flatMap(vv => vv.points.map(p => p.projected)), ...M.filter(mm => mm.d >= '2015').map(mm => mm.hi)];
+  const ymax = Math.ceil(Math.max(...allY) + 0.25);
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const x = tv => m.l + (tv - x0) / (x1 - x0) * pw, y = val => m.t + ph - val / ymax * ph;
+  let g = '';
+  const ystep = ph / ymax < 26 ? 2 : 1;
+  for (let k = 0; k <= ymax; k += ystep) { g += `<line class="${k ? 'grid' : 'base'}" x1="${m.l}" x2="${W - m.r}" y1="${y(k)}" y2="${y(k)}"/><text class="ax" x="${m.l - 8}" y="${y(k) + 4}" text-anchor="end">${k}%</text>`; }
+  const perYr = pw / (lastYear + 1 - 2015), step = perYr >= 52 ? 1 : perYr * 2 >= 46 ? 2 : 3;
+  for (let yr = 2015; yr <= lastYear + 1; yr += step) { const xv = x(Date.UTC(yr, 0, 1)); g += `<line class="grid" x1="${xv}" x2="${xv}" y1="${m.t + ph}" y2="${m.t + ph + 5}"/><text class="ax" x="${xv}" y="${H - 8}" text-anchor="middle">${yr}</text>`; }
+  // actual path (midpoint step)
+  const last = D.generated > M[N-1].d ? D.generated : M[N-1].d;
+  let act = ''; let started = false;
+  M.forEach((mm, i) => {
+    const a = T(mm.d), b = i < N - 1 ? T(M[i+1].d) : T(last);
+    if (b < x0) return;
+    const yy = y((mm.lo + mm.hi) / 2), xa = x(Math.max(a, x0));
+    act += (started ? `V${yy}` : `M${xa} ${yy}`) + `H${x(b)}`; started = true;
+  });
+  const vpath = vv => { const s = midAt(vv.asof); let d = `M${x(T(vv.asof))} ${y(s)}`; vv.points.forEach(p => { d += `L${x(T(p.d))} ${y(p.projected)}`; }); return d; };
+  let faint = ''; V.forEach((vv, i) => { if (i !== S.vint) faint += `<path class="l-vint" d="${vpath(vv)}"/>`; });
+  let sel = `<path class="l-vsel" d="${vpath(v)}"/>`;
+  v.points.forEach(p => {
+    const xv = x(T(p.d));
+    if (p.actual != null) sel += `<line class="v-miss" x1="${xv}" x2="${xv}" y1="${y(p.projected)}" y2="${y(p.actual)}"/><circle class="v-act" cx="${xv}" cy="${y(p.actual)}" r="3.5"/>`;
+    sel += `<circle class="v-pt" cx="${xv}" cy="${y(p.projected)}" r="5"/>`;
+  });
+  const lp = v.points[v.points.length - 1], lx = x(T(lp.d)), ly = y(lp.projected);
+  const roomRight = lx + 78 < W;
+  sel += `<text class="v-label" x="${roomRight ? lx + 10 : lx}" y="${roomRight ? ly + 4 : ly - 12}" text-anchor="${roomRight ? 'start' : 'end'}">${esc(v.label)}</text>`;
+  const tx = x(T(D.generated));
+  const today = `<line class="today-l" x1="${tx}" x2="${tx}" y1="${m.t}" y2="${m.t + ph}"/><text class="today-t" x="${tx + 5}" y="${m.t + 4}">Today</text>`;
+  const label = `Line chart, 2015 to ${lastYear}: the actual federal funds rate and ${V.length} sets of Fed projections. Selected: ${v.label}, projecting ${v.points.map(p => `${p.projected}% for ${p.year}`).join(', ')}.`;
+  box.innerHTML = svgEl(W, H, label, `${g}${today}${faint}<path class="l-actual" d="${act}"/>${sel}`);
+  // fact sentence
+  const when = monthYear(v.asof);
+  const res = v.points.filter(p => p.actual != null);
+  let p = v.points.find(pp => pp.horizon === 1 && pp.actual != null) || res.sort((a, b) => Math.abs(a.horizon - 1) - Math.abs(b.horizon - 1))[0];
+  let f;
+  if (p) {
+    const e = Math.round((p.actual - p.projected) * 10) / 10;
+    f = `In ${when} officials expected rates at <b>${p.projected}%</b> by the end of ${p.year}. They ended at <b>${pct2(p.actual)}%</b>`;
+    f += Math.abs(e) < 0.05 ? ', right where they said.' : `: <b>${pts(e)} ${e > 0 ? 'higher' : 'lower'}</b>.`;
+  } else {
+    const p0 = v.points.find(pp => pp.horizon === 0) || v.points[0];
+    f = `In ${when} officials expected rates at <b>${p0.projected}%</b> by the end of ${p0.year}. That year hasn't ended yet.`;
+  }
+  $('#v-fact').innerHTML = f;
+}
+function renderErrors() {
+  const H = D.dots.errors_december.horizons, names = { 0: 'Same year', 1: 'One year out', 2: 'Two years out', 3: 'Three years out' };
+  $('#err-table tbody').innerHTML = Object.keys(H).sort().map(k => {
+    const h = H[k], better = h.mean_abs_error < h.no_change_mae - 1e-9, worse = h.mean_abs_error > h.no_change_mae + 1e-9;
+    return `<tr><th scope="row" style="font-weight:500">${names[k] || k + ' years out'}</th><td>${h.n}</td><td class="${better ? 'better' : ''}">${h.mean_abs_error.toFixed(2)}</td><td class="${worse ? 'better' : ''}">${h.no_change_mae.toFixed(2)}</td><td>${pctR(h.share_within_0_25)}</td></tr>`;
+  }).join('');
+  $('#err-foot').textContent = 'Bold marks the smaller miss in each row.';
+  $('#fed-misses').innerHTML = ['1', '2', '3'].filter(k => H[k] && H[k].worst_miss).map(k => {
+    const w = H[k].worst_miss, e = w.actual - w.projected;
+    return `<li><b>${names[k]}:</b> in ${monthYear(w.asof)} officials expected ${w.projected}% for the end of ${w.year}. It ended at ${pct2(w.actual)}%, ${pts(e)} ${e > 0 ? 'higher' : 'lower'}.</li>`;
+  }).join('');
+}
+function renderForecast() {
+  const R = D.forecast.record, O = D.forecast.open;
+  $('#fc-sub').textContent = `Before every meeting since ${monthYear(R.start)}, a simple statistical model of ours gave odds for hold, raise or cut. Here is how often its top pick was right, next to always guessing no change.`;
+  const bar = (label, hits, n, base) => `<div class="bar-row"><div class="lab"><b>${label}</b><span>${hits} of ${n}, ${pctR(hits / n)}</span></div><div class="track"><div class="fill${base ? ' base' : ''}" style="width:${(hits / n * 100).toFixed(1)}%"></div></div></div>`;
+  $('#fc-bars').innerHTML = bar('Our model', R.model_hits, R.n, false) + bar('Always guess no change', R.baseline_hits, R.n, true);
+  const sbar = (label, o, base) => `<div class="bar-row"><div class="lab"><span>${label}</span><span>${o.hits} of ${o.n}</span></div><div class="track sm"><div class="fill${base ? ' base' : ''}" style="width:${(o.rate * 100).toFixed(1)}%"></div></div></div>`;
+  $('#fc-split').innerHTML = `<div><h4>When the Fed moved (${R.on_moves.model.n})</h4><div class="bars">${sbar('Our model', R.on_moves.model)}${sbar('No change', R.on_moves.baseline, true)}</div></div>
+    <div><h4>When the Fed held (${R.on_holds.model.n})</h4><div class="bars">${sbar('Our model', R.on_holds.model)}${sbar('No change', R.on_holds.baseline, true)}</div></div>`;
+  $('#calib').innerHTML = R.calibration.map(c => `<div class="cal-row"><span>Said ${c.bin.replace(/%-/, '–')}</span><span class="t2">said ${pctR(c.avg_stated)} on average, happened ${pctR(c.observed)}, ${c.n} ${c.n === 1 ? 'call' : 'calls'}</span><div class="cal-track" aria-hidden="true"><span class="cal-said" style="left:${c.avg_stated * 100}%"></span><span class="cal-got" style="left:${c.observed * 100}%"></span></div></div>`).join('');
+  const verb = { hold: 'hold', hike: 'raise', cut: 'cut' }, did = { hold: 'The Fed held.', hike: 'The Fed raised.', cut: 'The Fed cut.' };
+  $('#miss-sub').textContent = `${R.n_misses} misses in ${R.n} calls.`;
+  $('#misses').innerHTML = R.misses.slice(0, 5).map(x => `<li><b>${shortDate(x.target_meeting)}:</b> said ${verb[x.pick]} ${pctR(x.pick_probability)}. ${did[x.actual]}</li>`).join('');
+  // open call
+  const nd = D.next_meeting.d;
+  $('#call-h').textContent = `Our call for ${longDate(nd)}`;
+  $('#call-sub').textContent = `A forecast, not a promise. Made ${longDate(O.asof)}, using only the record up to that day.`;
+  const parts = [['hold', 'Hold', O.p_hold], ['hike', 'Raise', O.p_hike], ['cut', 'Cut', O.p_cut]];
+  const fmtP = p => p < 0.01 ? 'under 1%' : pctR(p);
+  $('#odds').innerHTML = parts.map(([k, , p]) => `<div class="o-${k}" style="width:${(p * 100).toFixed(2)}%"></div>`).join('');
+  $('#odds').setAttribute('aria-label', 'Odds for the next meeting: ' + parts.map(([, l, p]) => `${l} ${fmtP(p)}`).join(', '));
+  $('#odds-key').innerHTML = parts.map(([k, l, p]) => `<li><span class="sw o-${k}"></span>${l} <b>${fmtP(p)}</b></li>`).join('');
+}
+
+/* ---------------- 4. Your bill ---------------- */
+let starts = [];
+function peakStart() {
+  const last = M[N-1].d, lp = P(last);
+  const from = `${lp.y - 5}-${String(lp.m).padStart(2,'0')}-${String(lp.d).padStart(2,'0')}`;
+  const win = M.map((m, i) => ({ m, i })).filter(o => o.m.d >= from);
+  const top = Math.max(...win.map(o => o.m.hi));
+  let k = -1;
+  win.forEach(o => { const prev = o.i ? M[o.i - 1].hi : -1; if (o.m.hi === top && prev < top) k = o.i; });
+  return { iso: isoOf(T(M[k].d) + DAY), meeting: M[k] };
+}
+function initBill() {
+  const pk = peakStart(), yr = P(M[N-1].d).y;
+  starts = [
+    { id: 'y2022', label: 'Since 2022', iso: '2022-01-01', phrase: 'Since January 2022' },
+    { id: 'y2020', label: 'Since 2020', iso: '2020-01-01', phrase: 'Since January 2020' },
+    { id: 'peak', label: 'Since the peak', iso: pk.iso, phrase: `Since the peak in ${monthYear(pk.meeting.d)}` },
+    { id: 'year', label: 'This year', iso: `${yr}-01-01`, phrase: `Since January ${yr}` },
+  ];
+  $('#pills').innerHTML = starts.map(s => `<label><input type="radio" name="start" value="${s.id}"${s.id === S.start ? ' checked' : ''}><span>${s.label}</span></label>`).join('');
+  $('#pills').addEventListener('change', e => { S.start = e.target.value; renderBill(); });
+  ['b-card', 'b-debt', 'b-sav'].forEach(id => {
+    const el = $('#' + id);
+    el.addEventListener('blur', () => { const v = num(id); el.value = v ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '0'; });
+    el.addEventListener('input', () => { el.classList.remove('is-ex'); const tag = document.querySelector(`[data-ex="${id}"]`); if (tag) tag.hidden = true; renderBill(); });
+  });
+  $('#b-mort').addEventListener('change', renderBill);
+  renderBill();
+}
+const num = id => { const v = parseFloat($('#' + id).value.replace(/[^0-9.]/g, '')); return isFinite(v) && v > 0 ? v : 0; };
+function computeBill(card, debt, sav, startIso) {
+  const pass = (D.ledger && D.ledger.pass_through && D.ledger.pass_through.savings) || 0.6;
+  const ch = M.filter(m => m.d >= startIso && m.bps !== 0);
+  let rb = 0, rs = 0, B = 0, Sv = 0; const rows = [];
+  ch.forEach((m, i) => {
+    const db = (card + debt) * m.bps / 10000 / 12, ds = sav * m.bps / 10000 * pass / 12;
+    rb += db; rs += ds;
+    const nxt = i < ch.length - 1 ? ch[i + 1].d : M[N-1].d;
+    const days = (T(nxt) - T(m.d)) / DAY;
+    B += rb * days / 30.4375; Sv += rs * days / 30.4375;
+    rows.push({ m, db, ds, net: rs - rb });
+  });
+  return { rows, B, S: Sv, rb, rs, pass };
+}
+function selfCheck() {
+  const r = computeBill(5000, 0, 10000, '2022-01-01');
+  console.assert(Math.abs(r.B - 954) < 5 && Math.abs(r.S - 1145) < 5, 'Ledger check failed', r.B, r.S);
+  window.__ledgerCheck = { borrowing: r.B, savings: r.S };
+}
+function renderBill() {
+  const card = num('b-card'), debt = num('b-debt'), sav = num('b-sav');
+  const st = starts.find(s => s.id === S.start);
+  const r = computeBill(card, debt, sav, st.iso);
+  const debtWord = card && debt ? 'interest on your card and credit line' : debt ? 'interest on your credit line' : 'card interest';
+  const sides = [];
+  if (card + debt > 0) sides.push(r.B >= 0 ? `cost you <b>${usd0(r.B)}</b> in extra ${debtWord}` : `saved you <b>${usd0(r.B)}</b> in ${debtWord}`);
+  if (sav > 0) sides.push(r.S >= 0 ? `earned you <b>${usd0(r.S)}</b> in extra savings interest` : `cost you <b>${usd0(r.S)}</b> in lost savings interest`);
+  const head = $('#billhead'), net = $('#netline');
+  if (!r.rows.length) {
+    head.innerHTML = `${st.phrase}, the Fed hasn't changed rates, so your bill hasn't moved.`;
+    net.textContent = '';
+  } else if (!sides.length) {
+    head.textContent = 'Enter a balance above to see what the Fed’s moves have meant for you.';
+    net.textContent = '';
+  } else {
+    head.innerHTML = `${st.phrase}, the Fed's moves have ${sides.join(' and ')}.`;
+    const n = r.rs - r.rb;
+    net.innerHTML = Math.abs(n) < 0.005 ? `Right now the two sides cancel out each month.`
+      : `Right now that nets out to <b>${usd2(n)} a month ${n > 0 ? 'in your favor' : 'against you'}</b>, compared with rates ${st.id === 'peak' ? 'at the peak' : 'on ' + longDate(st.iso)}.`;
+  }
+  const lines = [];
+  if (card + debt > 0) lines.push(`<li><span>${debt && card ? 'Card and credit line' : debt ? 'Credit line' : 'Credit card'}, extra interest paid</span><span class="amt">${r.B >= 0 ? MINUS : '+'}${usd0(r.B)}</span></li>`);
+  if (sav > 0) lines.push(`<li><span>Savings, extra interest earned</span><span class="amt">${r.S >= 0 ? '+' : MINUS}${usd0(r.S)}</span></li>`);
+  if ($('#b-mort').checked) lines.push(`<li><span>Fixed-rate mortgage</span><span class="amt">$0</span><span class="why">Fixed payments don't move when the Fed does.</span></li>`);
+  $('#lines').innerHTML = lines.join('');
+  $('#lines').hidden = !lines.length;
+  // ledger
+  let rb = 0, rs = 0;
+  $('#ledger tbody').innerHTML = r.rows.map(({ m, db, ds, net }) => {
+    const mv = m.bps / 100;
+    return `<tr><td>${shortDate(m.d)}</td><td class="${mv > 0 ? 'up' : 'down'}">${mv > 0 ? '+' : MINUS}${Math.abs(mv).toFixed(2)}</td><td>${signed2(db)}</td><td>${signed2(ds)}</td><td>${signed2(net)}</td></tr>`;
+  }).join('') || `<tr><td colspan="5">No rate changes in this period.</td></tr>`;
+  const totalMove = r.rows.reduce((a, o) => a + o.m.bps, 0) / 100;
+  $('#ledger tfoot').innerHTML = r.rows.length ? `<tr><td>Now, per month</td><td>${totalMove >= 0 ? '+' : MINUS}${Math.abs(totalMove).toFixed(2)}</td><td>${signed2(r.rb)}</td><td>${signed2(r.rs)}</td><td>${signed2(r.rs - r.rb)}</td></tr>
+    <tr><td>Total to date</td><td></td><td>${r.B >= 0 ? '' : MINUS}${usd0(r.B)}</td><td>${r.S >= 0 ? '' : MINUS}${usd0(r.S)}</td><td>${Math.round(r.S - r.B) === 0 ? '$0' : (r.S - r.B > 0 ? '+' : MINUS) + usd0(r.S - r.B)}</td></tr>` : '';
+  // next meeting
+  const O = D.forecast.open, q = 25;
+  const db = (card + debt) * q / 10000 / 12, ds = sav * q / 10000 * r.pass / 12, n1 = ds - db;
+  const ev = O.p_hike * n1 - O.p_cut * n1;
+  $('#next-h').textContent = `At the next meeting, ${longDate(D.next_meeting.d)}`;
+  $('#next-list').innerHTML = `
+    <li><span>If the Fed raises a quarter point: borrowing ${nw(signed2(db))}, savings ${nw(signed2(ds))}</span><span class="amt">${nw(signed2(n1) + ' a month')}</span></li>
+    <li><span>If the Fed cuts a quarter point: borrowing ${nw(signed2(-db))}, savings ${nw(signed2(-ds))}</span><span class="amt">${nw(signed2(-n1) + ' a month')}</span></li>
+    <li class="ev"><span>Weighted by our odds (${pctR(O.p_hike)} raise, ${pctR(O.p_hold)} hold, ${O.p_cut < 0.01 ? 'under 1%' : pctR(O.p_cut)} cut)</span><span class="amt">${nw(signed2(ev) + ' a month')}</span></li>`;
+}
+
+function initFooter() {
+  const s = D.sources || {};
+  const label = { statements: 'Statements', rates: 'Rates', projections: 'Projections' };
+  $('#foot').innerHTML = `<ul>${Object.keys(s).map(k => `<li>${esc(label[k] || k)}: ${esc(s[k])}</li>`).join('')}</ul>
+    <p>Data as of ${longDate(D.generated)}. Not financial advice.</p><p>Built by Keith LoboPrabhu</p>`;
+}
+})();
+</script>
